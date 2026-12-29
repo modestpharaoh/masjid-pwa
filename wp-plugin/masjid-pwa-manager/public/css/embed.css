@@ -1,0 +1,38 @@
+.masjid-pwa-embed-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.masjid-pwa-embed-frame {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+}
+
+.masjid-pwa-open-btn {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 10;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(6, 78, 59, 0.9);
+    color: #ffffff !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(6px);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.masjid-pwa-open-btn:hover {
+    background: #047857;
+    transform: translateY(-1px);
+}

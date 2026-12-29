@@ -1,14 +1,16 @@
-name: CI — PWA, Builder & Android
+name: CI — PWA, Builder, Android & WordPress Plugin
 
 on:
   push:
     branches:
       - main
       - masjid-android-app
+      - wp-plugin
   pull_request:
     branches:
       - main
       - masjid-android-app
+      - wp-plugin
   workflow_dispatch:
 
 concurrency:
@@ -53,8 +55,8 @@ jobs:
       - name: Verify white-label repository hygiene
         run: |
           set -euo pipefail
-          # Ensure no private profiles, signing configs, or generated overlays are tracked
-          if git ls-files | grep -E '^(android/app/src/masjidCustom/|android/app/masjid-build\.properties|pwa-guide-and-tools/\.active-profile|.*signing\.properties$|.*\.jks$|.*\.keystore$)' ; then
+          # Ensure no private profiles, signing configs, built WP zips, or generated overlays are tracked
+          if git ls-files | grep -E '^(android/app/src/masjidCustom/|android/app/masjid-build\.properties|pwa-guide-and-tools/\.active-profile|wp-plugin/dist/|.*signing\.properties$|.*\.jks$|.*\.keystore$)' ; then
             echo "ERROR: Private or generated overlay file is tracked in Git!"
             exit 1
           fi
@@ -108,4 +110,48 @@ jobs:
         with:
           name: masjid-app-neutral-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+
+  wp-plugin-ci:
+    name: WordPress Plugin Syntax & Package Verification
+    runs-on: ubuntu-latest
+    needs: pwa-and-builder-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+
+      - name: Lint WordPress plugin PHP files
+        run: |
+          set -euo pipefail
+          find wp-plugin/masjid-pwa-manager -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Validate WordPress plugin admin JS & build script
+        run: |
+          set -euo pipefail
+          for f in wp-plugin/masjid-pwa-manager/admin/js/*.js; do
+            node --check "$f"
+          done
+          bash -n wp-plugin/build-zip.sh
+
+      - name: Package & verify WordPress plugin ZIP
+        run: |
+          ./wp-plugin/build-zip.sh
+          unzip -t wp-plugin/dist/masjid-pwa-manager-v*.zip
+
+      - name: Upload WordPress plugin ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: masjid-pwa-manager-wp-plugin-zip
+          path: wp-plugin/dist/masjid-pwa-manager-v*.zip
           retention-days: 7

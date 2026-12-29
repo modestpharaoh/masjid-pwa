@@ -1,4 +1,4 @@
-name: Release — Generic Masjid PWA & Android APK
+name: Release — Generic Masjid PWA, Android APK & WordPress Plugin
 
 on:
   push:
@@ -43,6 +43,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -51,10 +57,13 @@ jobs:
           python3 -m pip install --upgrade pip pillow
           npm install
 
-      - name: Run PWA & Python Builder Unit Tests
+      - name: Run PWA, Python Builder & WordPress Plugin Tests
         run: |
           node scripts/ci-validate-pwa.js
           python3 -m unittest discover -s pwa-guide-and-tools/tests -v
+          find wp-plugin/masjid-pwa-manager -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+          for f in wp-plugin/masjid-pwa-manager/admin/js/*.js; do node --check "$f"; done
+          bash -n wp-plugin/build-zip.sh
 
       - name: Run Android JUnit Unit Tests
         env:
@@ -88,6 +97,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: none
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -118,6 +133,15 @@ jobs:
           tar -czf "release-assets/masjid-pwa-v${{ steps.meta.outputs.version }}.tar.gz" \
             -C /tmp/pwa-stage masjid-pwa
           ls -lh "release-assets/masjid-pwa-v${{ steps.meta.outputs.version }}.tar.gz"
+
+      - name: Package White-Label WordPress Plugin (.zip)
+        id: wp_pkg
+        run: |
+          ./wp-plugin/build-zip.sh
+          WP_ZIP="$(ls -1 wp-plugin/dist/masjid-pwa-manager-v*.zip | head -n 1)"
+          cp "$WP_ZIP" release-assets/
+          echo "filename=$(basename "$WP_ZIP")" >> "$GITHUB_OUTPUT"
+          ls -lh "release-assets/$(basename "$WP_ZIP")"
 
       - name: Install Node dependencies & Sync Neutral Capacitor Android
         env:
@@ -186,13 +210,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "Masjid PWA & Android ${{ steps.meta.outputs.tag }}"
+          name: "Masjid PWA, Android & WP Plugin ${{ steps.meta.outputs.tag }}"
           prerelease: ${{ inputs.prerelease || false }}
           generate_release_notes: true
           body: |
             ### Generic White-Label Release Assets
             - **`masjid-pwa-v${{ steps.meta.outputs.version }}.tar.gz`** — Ready-to-host neutral Masjid Progressive Web App.
             - **`masjid-app-v${{ steps.meta.outputs.version }}*.apk`** — Neutral `org.masjid.app` Capacitor Android APK (Phones, Android TV, Widgets, Android Auto).
+            - **`${{ steps.wp_pkg.outputs.filename }}`** — Ready-to-install white-label WordPress plugin (`Masjid PWA Manager`).
             - **`SHA256SUMS.txt`** — SHA-256 checksums for verifying downloads.
 
             To build a custom-branded PWA or Android APK/AAB for your own Masjid, use the included multi-profile builder (`pwa-guide-and-tools/pwa-builder.py`).
