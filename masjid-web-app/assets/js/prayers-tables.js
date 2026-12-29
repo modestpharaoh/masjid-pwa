@@ -13,16 +13,279 @@ document.addEventListener("DOMContentLoaded", function () {
   let playedAzans = {};
   let tableRefreshTimeout;
   let iqamahFsTimeout = null;
+  const MIN_PREVIEW_DAYS = -3;
+  const MAX_PREVIEW_DAYS = 7;
+  const PREVIEW_AUTO_RETURN_MS = 60000;
+  let viewDayOffset = 0;
+  let previewReturnTimer = null;
+  let previewControlsWired = false;
+  let activePreviewApi = null;
+  let activeLangRender = null;
+  let isPageUnloaded = false;
+  let manualRefreshResetTimer = null;
+  let scheduleCycleId = 0;
+  let activeFetchPromise = null;
   let shownIqamahs = {};
   let countdownInterval;
+
+  // ========== BILINGUAL (EN / AR) I18N ==========
+  const LANG_STORAGE_KEY = 'masjid_tt_lang';
+  const I18N = {
+    en: {
+      dir: 'ltr',
+      pageTitle: 'Masjid Prayers',
+      langToggleText: 'ع',
+      langToggleTitle: 'Switch to Arabic',
+      refreshTitle: 'Refresh Schedule & Announcements',
+      nextPrefix: 'Next:',
+      dataOutdated: 'Data may be outdated',
+      lessThanMin: 'Less than a min',
+      hourUnit: 'h',
+      minUnit: 'm',
+      prayers: {
+        fajr: 'Fajr',
+        sunrise: 'Sunrise',
+        zuhr: 'Zuhr',
+        asr: 'Asr',
+        maghrib: 'Maghrib',
+        isha: 'Isha',
+        jumuah: 'Jumuah'
+      },
+      fajrTomorrow: 'Fajr Tomorrow',
+      azanLabel: 'Azan:',
+      iqPrefix: 'IQ:',
+      iqFixedPrefix: 'Fixed',
+      iqMaghribPrefix: 'After Mgrb',
+      notOffered: 'Not offered',
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      yesterday: 'Yesterday',
+      backToToday: 'Back to Today',
+      upcomingDaysAria: 'Upcoming days',
+      dstSpring: 'DST +1h',
+      dstAutumn: 'Std -1h',
+      announcementsTitle: 'Announcements',
+      fsNote: 'Please keep quiet and silent your phone',
+      errorLoad: 'Error loading prayer times.',
+      futureNoteProjected: 'Iqamah for {year} may not yet be updated (projected from {date}).',
+      futureNote: 'Iqamah for {year} may not yet be updated.'
+    },
+    ar: {
+      dir: 'rtl',
+      pageTitle: 'مواقيت الصلاة',
+      langToggleText: 'EN',
+      langToggleTitle: 'التبديل إلى الإنجليزية',
+      refreshTitle: 'تحديث الجدول والإعلانات',
+      nextPrefix: 'التالي:',
+      dataOutdated: 'قد تكون البيانات قديمة',
+      lessThanMin: 'أقل من دقيقة',
+      hourUnit: 'س',
+      minUnit: 'د',
+      prayers: {
+        fajr: 'الفجر',
+        sunrise: 'الشروق',
+        zuhr: 'الظهر',
+        asr: 'العصر',
+        maghrib: 'المغرب',
+        isha: 'العشاء',
+        jumuah: 'الجمعة'
+      },
+      fajrTomorrow: 'فجر الغد',
+      azanLabel: 'أذان:',
+      iqPrefix: 'إقامة:',
+      iqFixedFull: 'إقامة ثابتة:',
+      iqMaghribFull: 'إقامة بعد المغرب:',
+      notOffered: 'لا تقام',
+      today: 'اليوم',
+      tomorrow: 'غداً',
+      yesterday: 'أمس',
+      backToToday: 'العودة لليوم',
+      upcomingDaysAria: 'الأيام القادمة',
+      dstSpring: 'صيفي +1 س',
+      dstAutumn: 'شتوي -1 س',
+      announcementsTitle: 'الإعلانات',
+      fsNote: 'يرجى الهدوء وكتم صوت الهاتف',
+      errorLoad: 'حدث خطأ أثناء تحميل مواقيت الصلاة.',
+      futureNoteProjected: 'قد لا تكون أوقات الإقامة لسنة {year} محدثة بعد (مقدرة من {date}).',
+      futureNote: 'قد لا تكون أوقات الإقامة لسنة {year} محدثة بعد.',
+      days: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      daysShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+      months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+      monthsShort: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+    }
+  };
+
+  function loadInitialLang() {
+    try {
+      var saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === 'ar' || saved === 'en') return saved;
+    } catch (e) { /* ignore */ }
+    return 'en';
+  }
+
+  let currentLang = loadInitialLang();
+
+  function tr() {
+    return I18N[currentLang] || I18N.en;
+  }
+
+  function formatPrayerName(keyOrName) {
+    if (!keyOrName) return '';
+    var k = String(keyOrName).toLowerCase();
+    var map = tr().prayers;
+    return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : keyOrName;
+  }
+
+  function formatNextPrayerLabel(nextKey) {
+    if (!nextKey) return '';
+    if (currentLang !== 'ar') return nextKey;
+    if (nextKey === 'Fajr Tomorrow') return tr().fajrTomorrow;
+    if (nextKey === 'Sunrise') return tr().prayers.sunrise;
+    if (nextKey.indexOf(' Azan') !== -1) {
+      return 'أذان ' + formatPrayerName(nextKey.replace(' Azan', ''));
+    }
+    if (nextKey.indexOf(' Iqamah') !== -1) {
+      return 'إقامة ' + formatPrayerName(nextKey.replace(' Iqamah', ''));
+    }
+    return formatPrayerName(nextKey);
+  }
+
+  function formatGregorianDate(dateObj) {
+    if (!dateObj || isNaN(dateObj.getTime())) return '-';
+    if (currentLang === 'ar') {
+      var dict = tr();
+      return dict.days[dateObj.getDay()] + '، ' + dateObj.getDate() + ' ' + dict.months[dateObj.getMonth()] + ' ' + dateObj.getFullYear();
+    }
+    return dateObj.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function formatShortDotDate(dateObj) {
+    if (!dateObj || isNaN(dateObj.getTime())) return '';
+    if (currentLang === 'ar') {
+      var dict = tr();
+      return dict.daysShort[dateObj.getDay()] + ' ' + dateObj.getDate() + ' ' + dict.monthsShort[dateObj.getMonth()];
+    }
+    return dateObj.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+
+  function formatHijriDate(dayData, dateObj) {
+    if (currentLang === 'ar') {
+      if (dayData && dayData.hd && dayData.hm && dayData.hy && Array.isArray(window.hijriMonthsAr)) {
+        var mAr = window.hijriMonthsAr[dayData.hm - 1] || '';
+        if (mAr) return dayData.hd + ' ' + mAr + ' ' + dayData.hy + ' هـ';
+      }
+      if (dateObj && typeof window.getHijriParts === 'function') {
+        var off = (dayData && typeof dayData.hijriOffset === 'number') ? dayData.hijriOffset : 0;
+        var parts = window.getHijriParts(dateObj, off);
+        if (parts && parts.formattedAr) return parts.formattedAr + ' هـ';
+      }
+    }
+    if (dayData && dayData.hijri_date_convert) return dayData.hijri_date_convert;
+    if (dateObj && typeof window.getHijriDateFallback === 'function') {
+      var offEn = (dayData && typeof dayData.hijriOffset === 'number') ? dayData.hijriOffset : 0;
+      return window.getHijriDateFallback(dateObj, offEn);
+    }
+    return '-';
+  }
+
+  function translateJumuahLabel(rawLabel) {
+    if (!rawLabel) return '';
+    if (currentLang !== 'ar') return rawLabel;
+    var norm = String(rawLabel).trim().toLowerCase().replace(/\s+/g, ' ');
+    var map = {
+      'men & women': 'رجال ونساء',
+      'men and women': 'رجال ونساء',
+      'men only': 'رجال فقط',
+      'women only': 'نساء فقط',
+      'brothers & sisters': 'إخوة وأخوات',
+      'brothers and sisters': 'إخوة وأخوات',
+      'brothers only': 'إخوة فقط',
+      'sisters only': 'أخوات فقط'
+    };
+    return Object.prototype.hasOwnProperty.call(map, norm) ? map[norm] : rawLabel;
+  }
+
+  function formatPreviewOffsetLabel(offset) {
+    var dict = tr();
+    if (offset === 1) return dict.tomorrow;
+    if (offset === -1) return dict.yesterday;
+    if (currentLang === 'ar') {
+      if (offset === 2) return 'بعد يومين';
+      if (offset > 2) return 'بعد ' + offset + ' أيام';
+      if (offset === -2) return 'قبل يومين';
+      return 'قبل ' + Math.abs(offset) + ' أيام';
+    }
+    if (offset > 1) return 'In ' + offset + ' days';
+    return Math.abs(offset) + ' days ago';
+  }
+
+  function applyLanguageChrome() {
+    var dict = tr();
+    document.documentElement.setAttribute('data-lang', currentLang);
+    document.documentElement.setAttribute('lang', currentLang);
+    document.title = dict.pageTitle;
+
+    var langBtn = document.getElementById('lang-fab-button');
+    if (langBtn) {
+      langBtn.textContent = dict.langToggleText;
+      langBtn.setAttribute('title', dict.langToggleTitle);
+      langBtn.setAttribute('aria-label', dict.langToggleTitle);
+    }
+
+    var refreshBtn = document.getElementById('refresh-fab-button');
+    if (refreshBtn) {
+      refreshBtn.setAttribute('title', dict.refreshTitle);
+      refreshBtn.setAttribute('aria-label', dict.refreshTitle);
+    }
+
+    var fsOverlay = document.getElementById('iqamah-fullscreen');
+    if (fsOverlay) {
+      fsOverlay.setAttribute('dir', dict.dir);
+    }
+    var fsNote = document.getElementById('iqamah-fs-note');
+    if (fsNote) {
+      fsNote.textContent = dict.fsNote;
+    }
+
+    var modalContent = document.querySelector('#notif-modal-overlay .notif-modal-content');
+    if (modalContent) {
+      modalContent.setAttribute('dir', dict.dir);
+    }
+    var modalTitleText = document.getElementById('notif-modal-title-text');
+    if (modalTitleText) {
+      modalTitleText.textContent = dict.announcementsTitle;
+    }
+  }
+
+  applyLanguageChrome();
+
+  function escHtml(val) {
+    if (typeof window.escapeHTML === 'function') {
+      return window.escapeHTML(String(val === undefined || val === null ? '' : val));
+    }
+    return String(val === undefined || val === null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function pruneDailyFlagsMap(mapObj, keepDateStr) {
+    var keys = Object.keys(mapObj);
+    if (keys.length <= 24) return;
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i].indexOf(keepDateStr) === -1) {
+        delete mapObj[keys[i]];
+      }
+    }
+  }
   const isAndroid = typeof APP_CONFIG !== 'undefined' ? APP_CONFIG.isAndroid : (window.Capacitor && window.Capacitor.getPlatform() === 'android');
   const ua = navigator.userAgent.toLowerCase();
   const isAndroidTV = ua.includes('masjid-tv') || (
     isAndroid && (
       ua.includes('tv') ||
-      ua.includes('leanback') ||
-      ua.includes('largescreen') ||
-      !ua.includes('mobile')
+      ua.includes('leanback')
     )
   );
 
@@ -97,8 +360,19 @@ document.addEventListener("DOMContentLoaded", function () {
     console.log("Audio system unlocked via user interaction");
   };
 
-  // Release AudioContext on page unload to free system audio resources
+  // Release AudioContext and all active timers on page unload to free memory/bfcache cleanly
   window.addEventListener('pagehide', function () {
+    isPageUnloaded = true;
+    scheduleCycleId++;
+    notifFetchSeq++;
+    stopActiveScheduleTimers();
+    if (manualRefreshResetTimer) { clearTimeout(manualRefreshResetTimer); manualRefreshResetTimer = null; }
+    if (midnightRefreshTimeout) { clearTimeout(midnightRefreshTimeout); midnightRefreshTimeout = null; }
+    if (resizeTimeout) { clearTimeout(resizeTimeout); resizeTimeout = null; }
+    if (iqamahFsTimeout) { clearTimeout(iqamahFsTimeout); iqamahFsTimeout = null; }
+    if (notifRotationInterval) { clearTimeout(notifRotationInterval); notifRotationInterval = null; }
+    if (notifTransitionTimeout) { clearTimeout(notifTransitionTimeout); notifTransitionTimeout = null; }
+    if (autoOpenTimeout) { clearTimeout(autoOpenTimeout); autoOpenTimeout = null; }
     if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
       sharedAudioCtx.close().catch(function () { });
       sharedAudioCtx = null;
@@ -119,7 +393,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
+  function pauseGlobalRadio() {
+    try {
+      if (window.parent && window.parent.GlobalRadio && typeof window.parent.GlobalRadio.pauseForExternalAudio === 'function') {
+        window.parent.GlobalRadio.pauseForExternalAudio();
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function playBeep() {
+    pauseGlobalRadio();
     const audioCtx = getAudioContext();
     if (audioCtx.state === 'suspended') {
       audioCtx.resume();
@@ -149,6 +432,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   let activeAzanAudio = null;
   function playAzan(prayerName) {
+    pauseGlobalRadio();
     // Clean up previous audio to prevent memory leaks on long-running displays
     if (activeAzanAudio) {
       activeAzanAudio.pause();
@@ -175,15 +459,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function formatCountdown(minutes) {
     if (minutes === null || isNaN(minutes)) return "-";
-    if (minutes < 1) return `Less than a min`;
+    var dict = tr();
+    if (minutes < 1) return dict.lessThanMin;
     const hrs = Math.floor(minutes / 60);
     const mins = Math.floor(minutes % 60);
+    if (currentLang === 'ar') {
+      if (hrs > 0 && mins > 0) return hrs + ' ' + dict.hourUnit + ' ' + mins + ' ' + dict.minUnit;
+      if (hrs > 0) return hrs + ' ' + dict.hourUnit;
+      return mins + ' ' + dict.minUnit;
+    }
     let result = "";
     if (hrs > 0) {
-      result += `${hrs}h`;
-      if (mins > 0) result += ` ${mins}m`;
+      result += `${hrs}${dict.hourUnit}`;
+      if (mins > 0) result += ` ${mins}${dict.minUnit}`;
     } else {
-      result += `${mins}m`;
+      result += `${mins}${dict.minUnit}`;
     }
     return result;
   }
@@ -339,103 +629,93 @@ document.addEventListener("DOMContentLoaded", function () {
       });
   }
 
-  function fetchTodayPrayers() {
+  function serviceRowToDayData(row) {
+    if (!row) return null;
+    var addSec = function (hm) { return hm ? (hm.length === 5 ? hm + ":00" : hm) : "00:00:00"; };
+    return {
+      d_date: row.dateStr,
+      hijri_date_convert: row.hijri || "-",
+      hd: row.hd || null,
+      hm: row.hm || null,
+      hy: row.hy || null,
+      hijriOffset: (typeof row.hijriOffset === 'number') ? row.hijriOffset : 0,
+      dstDelta: row.dstDelta || 0,
+      isFutureYear: Boolean(row.isFutureYear),
+      latestRuleDate: row.latestRuleDate || null,
+      fajr_begins: addSec(row.fajr),
+      fajr_jamah: addSec(row.fajr_iqamah),
+      sunrise: addSec(row.sunrise),
+      zuhr_begins: addSec(row.dhuhr),
+      zuhr_jamah: addSec(row.dhuhr_iqamah),
+      asr_mithl_1: addSec(row.asr),
+      asr_jamah: addSec(row.asr_iqamah),
+      maghrib_begins: addSec(row.maghrib),
+      maghrib_jamah: addSec(row.maghrib_iqamah),
+      isha_begins: addSec(row.isha),
+      isha_jamah: addSec(row.isha_iqamah),
+      jumuah: Array.isArray(row.jumuah) ? row.jumuah : (JSON.parse(localStorage.getItem("lastKnownJumuah") || "null") || []),
+      iqamah_types: row.iqamah_types || {
+        fajr: 'offset', zuhr: 'offset', asr: 'offset', maghrib: 'offset', isha: 'offset'
+      },
+      isFallback: false
+    };
+  }
 
+  function stopActiveScheduleTimers() {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+    if (tableRefreshTimeout) {
+      clearTimeout(tableRefreshTimeout);
+      tableRefreshTimeout = null;
+    }
+    if (previewReturnTimer) {
+      clearTimeout(previewReturnTimer);
+      previewReturnTimer = null;
+    }
+    activePreviewApi = null;
+    activeLangRender = null;
+  }
 
-    return Promise.all([
-      fetchIqamahSettings().catch(() => []),
-      fetch("../data/prayers-schedule.json").then(res => res.json())
-    ]).then(function ([iqamahSettings, localData]) {
+  function fetchTodayPrayers(forceSettingsRefresh) {
+    if (activeFetchPromise) return activeFetchPromise;
+
+    var svc = window.PrayerScheduleService;
+    if (!svc) {
+      return Promise.reject(new Error("PrayerScheduleService not loaded"));
+    }
+
+    // Invalidate any previous closure cycle & timers immediately so two refresh loops never overlap
+    const myCycleId = ++scheduleCycleId;
+    stopActiveScheduleTimers();
+
+    activeFetchPromise = svc.ensureLoaded(Boolean(forceSettingsRefresh)).then(function () {
+      activeFetchPromise = null;
+      if (myCycleId !== scheduleCycleId) return null;
       const now = new Date();
-      const isLeapYear = (y) => ((y % 4 === 0) && (y % 100 !== 0)) || (y % 400 === 0);
-
-      function getDayData(dateObj) {
-        const yearKey = isLeapYear(dateObj.getFullYear()) ? "leap" : "standard";
-        const schedule = localData[yearKey];
-
-        // Generic DST shift detection based on masjidTimeZone
-        const getDSTShift = (dt) => {
-          try {
-            const tz = (typeof APP_CONFIG !== 'undefined' ? APP_CONFIG.masjidTimeZone : 'Europe/Dublin') || 'Europe/Dublin';
-            // Check at noon to avoid boundary issues during early morning transitions (1am/2am)
-            const checkDate = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), 12, 0, 0);
-            const getOffset = (d) => {
-              const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d);
-              const offsetStr = parts.find(p => p.type === 'timeZoneName').value;
-              const match = offsetStr.match(/([+-])(\d{2}):(\d{2})/);
-              return match ? (match[1] === '+' ? 1 : -1) * parseInt(match[2]) : 0;
-            };
-            const stdOffset = Math.min(getOffset(new Date(dt.getFullYear(), 0, 1)), getOffset(new Date(dt.getFullYear(), 6, 1)));
-            return getOffset(checkDate) - stdOffset;
-          } catch (e) { return 0; }
-        };
-
-        const dstOffsetParams = getDSTShift(dateObj);
-        const isDST = dstOffsetParams > 0;
-
-        const m = (dateObj.getMonth() + 1).toString();
-        const d = dateObj.getDate().toString();
-        const t = schedule[m][d];
-
-        const formatHM = (arr) => ((arr[0] + dstOffsetParams) % 24).toString().padStart(2, '0') + ":" + arr[1].toString().padStart(2, '0') + ":00";
-
-        const activeSettings = getActiveIqamahSettings(iqamahSettings, dateObj) || {};
-        const fBase = formatHM(t[0]);
-        const zBase = formatHM(t[2]);
-        const aBase = formatHM(t[3]);
-        const mBase = formatHM(t[4]);
-        const iBase = formatHM(t[5]);
-
-        const mJamah = applyIqamahRule(mBase, activeSettings.maghrib) || mBase;
-        const hijriOffset = activeSettings.hijriOffset !== undefined ? activeSettings.hijriOffset : 0;
-
-        return {
-          d_date: formatLocalDate(dateObj),
-          hijri_date_convert: typeof getHijriDateFallback === 'function' ? getHijriDateFallback(dateObj, hijriOffset) : "-",
-          fajr_begins: fBase,
-          fajr_jamah: applyIqamahRule(fBase, activeSettings.fajr) || fBase,
-          sunrise: formatHM(t[1]),
-          zuhr_begins: zBase,
-          zuhr_jamah: applyIqamahRule(zBase, activeSettings.zuhr) || zBase,
-          asr_mithl_1: aBase,
-          asr_jamah: applyIqamahRule(aBase, activeSettings.asr) || aBase,
-          maghrib_begins: mBase,
-          maghrib_jamah: mJamah,
-          isha_begins: iBase,
-          isha_jamah: applyIqamahRule(iBase, activeSettings.isha, { maghribJamah: mJamah }) || iBase,
-          jumuah: activeSettings.jumuah || (JSON.parse(localStorage.getItem("lastKnownJumuah") || "null")) || (isDST ? APP_CONFIG.jumuahFallbackDST : APP_CONFIG.jumuahFallbackStandard),
-          iqamah_types: {
-            fajr: (activeSettings.fajr && activeSettings.fajr.type) || 'offset',
-            zuhr: (activeSettings.zuhr && activeSettings.zuhr.type) || 'offset',
-            asr: (activeSettings.asr && activeSettings.asr.type) || 'offset',
-            maghrib: (activeSettings.maghrib && activeSettings.maghrib.type) || 'offset',
-            isha: (activeSettings.isha && activeSettings.isha.type) || 'offset'
-          },
-          isFallback: false
-        };
-      }
-
-      const todayData = getDayData(now);
+      const todayRow = svc.getDaySchedule(now);
       const tomorrow = new Date(now);
       tomorrow.setDate(tomorrow.getDate() + 1);
-      todayData.tomorrow = getDayData(tomorrow);
+      const tomorrowRow = svc.getDaySchedule(tomorrow);
 
-      // Cache for chatbot/offline
-      localStorage.setItem("masjid_prayers_today", JSON.stringify(todayData));
+      const todayData = serviceRowToDayData(todayRow);
+      todayData.tomorrow = serviceRowToDayData(tomorrowRow);
+
       if (todayData.jumuah && Array.isArray(todayData.jumuah)) {
         localStorage.setItem("lastKnownJumuah", JSON.stringify(todayData.jumuah));
       }
 
-
       return [todayData];
     })
       .catch(function (error) {
+        activeFetchPromise = null;
         console.error("Critical failure loading prayer data:", error);
-        document.getElementById("prayer-cards").innerHTML = "<p style='color:#fff;text-align:center;padding:2vh'>Error loading prayer times.</p>";
+        document.getElementById("prayer-cards").innerHTML = "<p style='color:#fff;text-align:center;padding:2vh'>" + escHtml(tr().errorLoad) + "</p>";
         throw error;
       })
       .then(data => {
-        if (!data) return;
+        if (!data || myCycleId !== scheduleCycleId) return;
 
         let activePrayerData = data[0];
         let isTomorrow = false;
@@ -507,7 +787,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
             if (activePrayerData.d_date) {
               const tmrObj = new Date(activePrayerData.d_date);
-              activePrayerData.hijri_date_convert = typeof getHijriDateFallback === 'function' ? getHijriDateFallback(tmrObj) : "-";
+              const tmrOffset = (typeof activePrayerData.hijriOffset === 'number') ? activePrayerData.hijriOffset : 0;
+              const tmrParts = typeof window.getHijriParts === 'function' ? window.getHijriParts(tmrObj, tmrOffset) : null;
+              if (tmrParts) {
+                activePrayerData.hijri_date_convert = tmrParts.formatted;
+                activePrayerData.hd = tmrParts.hd;
+                activePrayerData.hm = tmrParts.hm;
+                activePrayerData.hy = tmrParts.hy;
+              } else {
+                activePrayerData.hijri_date_convert = typeof getHijriDateFallback === 'function' ? getHijriDateFallback(tmrObj, tmrOffset) : "-";
+              }
             }
 
             scheduleMap = buildSchedule(activePrayerData, isTomorrow);
@@ -582,35 +871,56 @@ document.addEventListener("DOMContentLoaded", function () {
           const clockEl = document.createElement("div");
           clockEl.className = "header-clock";
           clockEl.id = "live-clock";
+          clockEl.setAttribute("dir", "ltr");
           headerMain.appendChild(clockEl);
 
           // Next prayer info (right)
+          const dict = tr();
           const nextInfoEl = document.createElement("div");
           nextInfoEl.className = "header-next-info";
           const nextLabelEl = document.createElement("div");
           nextLabelEl.className = "next-label";
           nextLabelEl.id = "next-prayer-name";
+          nextLabelEl.setAttribute("dir", dict.dir);
           let offlineWarning = "";
           if (!nextPrayerKey) {
-            offlineWarning = `<span style="color: #d32f2f; font-size: 0.85em; display:block; margin-top:2px;">Data may be outdated</span>`;
+            offlineWarning = `<span style="color: #d32f2f; font-size: 0.85em; display:block; margin-top:2px;">${escHtml(dict.dataOutdated)}</span>`;
           }
-          nextLabelEl.innerHTML = nextPrayerKey ? `Next: <strong>${nextPrayerKey}</strong>` : offlineWarning || "-";
+          nextLabelEl.innerHTML = nextPrayerKey ? `${escHtml(dict.nextPrefix)} <strong>${escHtml(formatNextPrayerLabel(nextPrayerKey))}</strong>` : offlineWarning || "-";
           const countdownEl = document.createElement("div");
           countdownEl.className = "next-countdown";
           countdownEl.id = "live-countdown";
+          countdownEl.setAttribute("dir", dict.dir);
           nextInfoEl.appendChild(nextLabelEl);
           nextInfoEl.appendChild(countdownEl);
           headerMain.appendChild(nextInfoEl);
 
-          // Date row (stacked and bigger)
-          // Always use data[0] instead of activePrayerData here so that the header date
-          // stays fixed to the actual current day until midnight, even when the cards
-          // show tomorrow's prayers after Isha.
+          // Date row (keep live Next Prayer label and countdown ALWAYS showing)
+          const isPreview = (viewDayOffset !== 0);
+          let displayDayData = activePrayerData;
+          let displayScheduleMap = scheduleMap;
+          let displayDateObj = new Date(data[0].d_date);
+          let displayIsFriday = isFriday;
+
+          if (isPreview && window.PrayerScheduleService) {
+            const pDate = new Date();
+            pDate.setHours(12, 0, 0, 0);
+            pDate.setDate(pDate.getDate() + viewDayOffset);
+            const pRow = window.PrayerScheduleService.getDaySchedule(pDate);
+            if (pRow) {
+              displayDayData = serviceRowToDayData(pRow);
+              displayDateObj = pDate;
+              displayIsFriday = (pDate.getDay() === 5);
+              displayScheduleMap = buildSchedule(displayDayData, false);
+            }
+          }
+
+          // Keep live Next Prayer label and countdown ALWAYS showing (even in preview mode)
           const dateRow = document.createElement("div");
           dateRow.className = "header-date-row";
-          const todayDate = new Date(data[0].d_date);
-          const formattedDate = todayDate.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-          const hijriDate = data[0].hijri_date_convert || "-";
+          dateRow.setAttribute("dir", dict.dir);
+          const formattedDate = formatGregorianDate(displayDateObj);
+          const hijriDate = formatHijriDate(displayDayData, displayDateObj);
           const gregorianDiv = document.createElement("div");
           gregorianDiv.className = "gregorian-date";
           gregorianDiv.textContent = formattedDate;
@@ -620,14 +930,53 @@ document.addEventListener("DOMContentLoaded", function () {
           hijriDiv.textContent = hijriDate;
 
           // Portrait Flow: weather-stats -> gregorian -> hijri
-          if (isPortrait) {
+          if (isPortrait && !isPreview) {
             dateRow.appendChild(weatherStatsEl);
           }
 
           dateRow.appendChild(gregorianDiv);
-          // Always show the Hijri Date if a valid string is available (including locally computed fallbacks)
-          if (data[0].hijri_date_convert && !data[0].hijri_date_convert.includes("Offline Data")) {
+          if (hijriDate && hijriDate.indexOf("Offline Data") === -1) {
             dateRow.appendChild(hijriDiv);
+          }
+
+          if (isPreview) {
+            const previewBar = document.createElement("div");
+            previewBar.className = "preview-bar";
+
+            const pill = document.createElement("span");
+            pill.className = "preview-pill";
+            pill.textContent = formatPreviewOffsetLabel(viewDayOffset);
+            previewBar.appendChild(pill);
+
+            if (displayDayData.dstDelta && displayDayData.dstDelta !== 0) {
+              const dstPill = document.createElement("span");
+              dstPill.className = "preview-dst-pill" + (currentLang === 'ar' ? " bidi-rtl-dur" : "");
+              dstPill.setAttribute("dir", dict.dir);
+              dstPill.textContent = displayDayData.dstDelta > 0 ? dict.dstSpring : dict.dstAutumn;
+              previewBar.appendChild(dstPill);
+            }
+
+            const backBtn = document.createElement("button");
+            backBtn.type = "button";
+            backBtn.className = "preview-today-btn";
+            backBtn.textContent = dict.backToToday;
+            backBtn.addEventListener("click", function (e) {
+              e.stopPropagation();
+              if (activePreviewApi) activePreviewApi.setOffset(0);
+            });
+            previewBar.appendChild(backBtn);
+            dateRow.appendChild(previewBar);
+
+            const lacksCoverage = !displayDayData.latestRuleDate ||
+              (displayDayData.d_date && String(displayDayData.d_date) > String(displayDayData.latestRuleDate));
+            if (displayDayData.isFutureYear && lacksCoverage) {
+              const warnNote = document.createElement("div");
+              warnNote.className = "preview-note";
+              warnNote.textContent = displayDayData.latestRuleDate
+                ? dict.futureNoteProjected.replace('{year}', String(displayDateObj.getFullYear())).replace('{date}', String(displayDayData.latestRuleDate))
+                : dict.futureNote.replace('{year}', String(displayDateObj.getFullYear()));
+              dateRow.appendChild(warnNote);
+            }
           }
 
           headerDiv.appendChild(headerMain);
@@ -635,7 +984,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
           // ========== PRAYER CARDS & JUMUAH ==========
           const cardsDiv = document.getElementById("prayer-cards");
+          cardsDiv.setAttribute("dir", dict.dir);
           cardsDiv.innerHTML = "";
+          if (isPreview) {
+            cardsDiv.classList.remove("preview-anim");
+            void cardsDiv.offsetWidth;
+            cardsDiv.classList.add("preview-anim");
+          }
+
+          // Use preview day's data/map for cards while keeping live vars untouched for audio/overlay
+          const cardData = displayDayData;
+          const cardMap = displayScheduleMap;
+          const cardIsFriday = displayIsFriday;
 
           // Order: Fajr, Sunrise, Zuhr, Asr, Maghrib, Isha
           const cardItems = [
@@ -652,41 +1012,47 @@ document.addEventListener("DOMContentLoaded", function () {
               const { name, key, icon } = prayers[item.idx];
 
               let isNext = false;
-              if (isFriday && isZuhrJumuahActive) {
-                isNext = (key === "zuhr");
-              } else {
-                isNext = nextPrayerKey && nextPrayerKey.toLowerCase().includes(key.toLowerCase());
+              if (!isPreview) {
+                if (isFriday && isZuhrJumuahActive) {
+                  isNext = (key === "zuhr");
+                } else {
+                  isNext = nextPrayerKey && nextPrayerKey.toLowerCase().includes(key.toLowerCase());
+                }
               }
 
               const card = document.createElement("div");
               card.id = `card-${key}`;
               card.className = "p-card" + (isNext ? " p-card-active" : "");
 
-              const prayerTime = dateToTimeString(scheduleMap.get(name));
-              const azanTime = dateToTimeString(scheduleMap.get(name + " Azan"));
-              const iqamahTime = dateToTimeString(scheduleMap.get(name + " Iqamah"));
+              const prayerTime = dateToTimeString(cardMap.get(name));
+              const azanTime = dateToTimeString(cardMap.get(name + " Azan"));
+              const iqamahTime = dateToTimeString(cardMap.get(name + " Iqamah"));
 
               let azanDisplay = "";
               let subText = "";
-              if (!activePrayerData.isFallback) {
-                if (isFriday && key === "zuhr") {
+              if (!cardData.isFallback) {
+                if (cardIsFriday && key === "zuhr") {
                   if (azanTime !== prayerTime) {
-                    azanDisplay = `<span class="azan-fixed">Azan:</span> <span id="azan-time-${key}">${azanTime}</span>`;
+                    azanDisplay = `<span class="azan-fixed">${escHtml(dict.azanLabel)}</span> <span id="azan-time-${key}" class="bidi-time">${escHtml(azanTime)}</span>`;
                   }
                   subText = "";
                 } else {
-                  const iqType = (activePrayerData.iqamah_types && activePrayerData.iqamah_types[key]) || 'offset';
+                  const iqType = (cardData.iqamah_types && cardData.iqamah_types[key]) || 'offset';
                   if (azanTime !== prayerTime && iqType !== 'maghrib') {
-                    azanDisplay = `<span class="azan-fixed">Azan:</span> <span id="azan-time-${key}">${azanTime}</span>`;
+                    azanDisplay = `<span class="azan-fixed">${escHtml(dict.azanLabel)}</span> <span id="azan-time-${key}" class="bidi-time">${escHtml(azanTime)}</span>`;
                   }
 
-                  let iqLabel = '<span class="iq-prefix">IQ:</span>';
+                  let iqLabel = `<span class="iq-prefix">${escHtml(dict.iqPrefix)}</span>`;
                   if (iqType === 'fixed') {
-                    iqLabel = '<span class="iq-fixed">Fixed</span> <span class="iq-prefix">IQ:</span>';
+                    iqLabel = currentLang === 'ar'
+                      ? `<span class="iq-prefix">${escHtml(dict.iqFixedFull)}</span>`
+                      : `<span class="iq-fixed">${escHtml(dict.iqFixedPrefix)}</span> <span class="iq-prefix">${escHtml(dict.iqPrefix)}</span>`;
                   } else if (iqType === 'maghrib') {
-                    iqLabel = '<span class="iq-fixed">After Mgrb</span> <span class="iq-prefix">IQ:</span>';
+                    iqLabel = currentLang === 'ar'
+                      ? `<span class="iq-prefix">${escHtml(dict.iqMaghribFull)}</span>`
+                      : `<span class="iq-fixed">${escHtml(dict.iqMaghribPrefix)}</span> <span class="iq-prefix">${escHtml(dict.iqPrefix)}</span>`;
                   }
-                  subText = `<div class="p-card-sub" id="subtext-${key}"><span id="iqamah-time-${key}">${iqLabel} ${iqamahTime}</span></div>`;
+                  subText = `<div class="p-card-sub" id="subtext-${key}"><span id="iqamah-time-${key}">${iqLabel} <span class="bidi-time">${escHtml(iqamahTime)}</span></span></div>`;
                 }
               }
 
@@ -694,12 +1060,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="p-card-left">
                   <i class="mdi ${icon} p-card-icon"></i>
                   <div class="p-card-name-container">
-                    <span class="p-card-name">${name}</span>
+                    <span class="p-card-name">${escHtml(formatPrayerName(key))}</span>
                     ${azanDisplay ? `<div class="p-card-sub azan-sub">${azanDisplay}</div>` : ""}
                   </div>
                 </div>
                 <div class="p-card-right">
-                  <div class="p-card-iqamah" id="prayer-time-${key}">${prayerTime}</div>
+                  <div class="p-card-iqamah" dir="ltr" id="prayer-time-${key}">${escHtml(prayerTime)}</div>
                   ${subText}
                 </div>
               `;
@@ -707,17 +1073,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
             } else {
               // Sunrise card
-              const isSunriseNext = (isFriday && isZuhrJumuahActive) ? false : (nextPrayerKey === "Sunrise");
+              const isSunriseNext = isPreview ? false : ((isFriday && isZuhrJumuahActive) ? false : (nextPrayerKey === "Sunrise"));
               const card = document.createElement("div");
               card.id = "card-sunrise";
               card.className = "p-card p-card-sunrise" + (isSunriseNext ? " p-card-active" : "");
               card.innerHTML = `
                 <div class="p-card-left">
                   <i class="mdi mdi-weather-sunset-up p-card-icon p-sunrise-icon"></i>
-                  <span class="p-card-name">Sunrise</span>
+                  <span class="p-card-name">${escHtml(dict.prayers.sunrise)}</span>
                 </div>
                 <div class="p-card-right">
-                  <div class="p-card-iqamah p-sunrise-time" id="time-sunrise">${formatTime(activePrayerData.sunrise)}</div>
+                  <div class="p-card-iqamah p-sunrise-time" dir="ltr" id="time-sunrise">${escHtml(formatTime(cardData.sunrise))}</div>
                 </div>
               `;
               cardsDiv.appendChild(card);
@@ -725,21 +1091,21 @@ document.addEventListener("DOMContentLoaded", function () {
           });
 
           // ========== JUMUAH (now inside cards container) ==========
-          const jumuahArr = activePrayerData.jumuah || [];
+          const jumuahArr = cardData.jumuah || [];
           const row = document.createElement("div");
           row.className = "jumuah-row jumuah-count-" + (jumuahArr.length || 1);
 
           if (jumuahArr.length === 0) {
             const jCard = document.createElement("div");
             jCard.id = `card-jumuah-1`;
-            jCard.className = "jumuah-card" + (isFriday && isZuhrJumuahActive ? " p-card-active" : "");
+            jCard.className = "jumuah-card" + (!isPreview && isFriday && isZuhrJumuahActive ? " p-card-active" : "");
             jCard.innerHTML = `
               <div class="jumuah-row-1">
                 <i class="mdi mdi-mosque jumuah-icon"></i>
-                <span class="jumuah-label">Jumuah</span>
+                <span class="jumuah-label">${escHtml(dict.prayers.jumuah)}</span>
               </div>
               <div class="jumuah-row-2">
-                <span class="jumuah-time" id="time-jumuah-1" style="color: #d32f2f; font-size: 1.2rem;">Not offered</span>
+                <span class="jumuah-time" id="time-jumuah-1" style="color: #d32f2f; font-size: 1.2rem;">${escHtml(dict.notOffered)}</span>
               </div>
               <div class="jumuah-row-3"></div>
             `;
@@ -750,18 +1116,21 @@ document.addEventListener("DOMContentLoaded", function () {
               const jumuahId = `jumuah-${index + 1}`;
               // Support both new object format {time, label} and legacy plain string format
               const time = (typeof entry === 'object' && entry !== null) ? entry.time : entry;
-              const labelText = (typeof entry === 'object' && entry !== null && entry.label) ? `(${entry.label})` : "";
-              const safeLabelText = String(labelText).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+              const rawLabel = (typeof entry === 'object' && entry !== null && entry.label) ? entry.label : "";
+              const translatedLabel = rawLabel ? translateJumuahLabel(rawLabel) : "";
+              const labelText = translatedLabel ? `(${translatedLabel})` : "";
+              const safeLabelText = escHtml(labelText);
+              const safeJumuahTime = escHtml(formatTime(String(time === undefined || time === null ? '' : time)));
               const labelHtml = safeLabelText ? `<div class="jumuah-sub-label">${safeLabelText}</div>` : "";
               jCard.id = `card-${jumuahId}`;
-              jCard.className = "jumuah-card" + (isFriday && isZuhrJumuahActive ? " p-card-active" : "");
+              jCard.className = "jumuah-card" + (!isPreview && isFriday && isZuhrJumuahActive ? " p-card-active" : "");
               jCard.innerHTML = `
                 <div class="jumuah-row-1">
                   <i class="mdi mdi-mosque jumuah-icon"></i>
-                  <span class="jumuah-label">Jumuah ${jumuahArr.length > 1 ? index + 1 : ""}</span>
+                  <span class="jumuah-label">${escHtml(dict.prayers.jumuah)}${jumuahArr.length > 1 ? ' ' + (index + 1) : ''}</span>
                 </div>
                 <div class="jumuah-row-2">
-                  <span class="jumuah-time" id="time-${jumuahId}">${formatTime(time)}</span>
+                  <span class="jumuah-time" dir="ltr" id="time-${jumuahId}">${safeJumuahTime}</span>
                 </div>
                 <div class="jumuah-row-3">
                   ${labelHtml}
@@ -772,6 +1141,50 @@ document.addEventListener("DOMContentLoaded", function () {
           }
           cardsDiv.appendChild(row);
 
+          // ========== DAY PAGINATION DOTS (fixed bottom bar aligned with #version-display in portrait & landscape) ==========
+          const existingDots = document.getElementById("day-dots-bar");
+          if (existingDots) existingDots.remove();
+
+          const dotsBar = document.createElement("div");
+          dotsBar.id = "day-dots-bar";
+          dotsBar.className = "day-dots-bar";
+          dotsBar.setAttribute("dir", dict.dir);
+          dotsBar.setAttribute("role", "tablist");
+          dotsBar.setAttribute("aria-label", dict.upcomingDaysAria);
+          const baseToday = new Date();
+          baseToday.setHours(12, 0, 0, 0);
+          for (let dIdx = MIN_PREVIEW_DAYS; dIdx <= MAX_PREVIEW_DAYS; dIdx++) {
+            const dotDate = new Date(baseToday);
+            dotDate.setDate(dotDate.getDate() + dIdx);
+            const dotBtn = document.createElement("button");
+            dotBtn.type = "button";
+            dotBtn.className = "day-dot" + (dIdx === 0 ? " is-today" : "") + (dIdx === viewDayOffset ? " active" : "");
+            dotBtn.setAttribute("role", "tab");
+            dotBtn.setAttribute("aria-selected", dIdx === viewDayOffset ? "true" : "false");
+            const dotLabel = dIdx === 0
+              ? dict.today
+              : (dIdx === 1
+                ? dict.tomorrow
+                : (dIdx === -1
+                  ? dict.yesterday
+                  : formatShortDotDate(dotDate)));
+            dotBtn.setAttribute("title", dotLabel);
+            dotBtn.setAttribute("aria-label", dotLabel);
+            (function (targetOffset) {
+              dotBtn.addEventListener("click", function (e) {
+                e.stopPropagation();
+                if (activePreviewApi) activePreviewApi.setOffset(targetOffset);
+              });
+            })(dIdx);
+            dotsBar.appendChild(dotBtn);
+          }
+          const pageRoot = document.querySelector(".prayer-page");
+          if (pageRoot) {
+            pageRoot.appendChild(dotsBar);
+          } else {
+            cardsDiv.appendChild(dotsBar);
+          }
+
           // ========== LIVE CLOCK & COUNTDOWN ==========
           const now = new Date();
           let nextPrayerTime = scheduleMap.get(nextPrayerKey);
@@ -780,12 +1193,12 @@ document.addEventListener("DOMContentLoaded", function () {
           if (!window.celestial) window.celestial = new CelestialSystem("prayer-header");
           else window.celestial.initDOM();
 
-          // After every DOM rebuild, repopulate weather stats from cache immediately
-          // This prevents the element from appearing empty between interval ticks
+          // After every DOM rebuild, repopulate weather stats AND animations from cache immediately
           try {
             const cachedWeather = localStorage.getItem("masjid_weather_cache");
             if (cachedWeather && window.celestial) {
               const w = JSON.parse(cachedWeather);
+              window.celestial.applyWeather(w.weather_code);
               window.celestial.updateWeatherStats(w.temperature_2m, w.relative_humidity_2m, w.wind_speed_10m);
             }
           } catch (e) { /* ignore parse errors */ }
@@ -797,6 +1210,7 @@ document.addEventListener("DOMContentLoaded", function () {
           });
 
           function updateTimeAndCountdown() {
+            if (myCycleId !== scheduleCycleId) return;
             const now = new Date();
             const hh = now.getHours().toString().padStart(2, '0');
             const mm = now.getMinutes().toString().padStart(2, '0');
@@ -804,12 +1218,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Day Change Detection
             const todayStr = formatLocalDate(now);
+            pruneDailyFlagsMap(playedAzans, todayStr);
+            pruneDailyFlagsMap(shownIqamahs, todayStr);
 
             // If it's midnight and we were in 'tomorrow mode', the 'tomorrow' is now 'today'.
             // We must reset the flag and refresh to ensure building the schedule uses correct offsets.
             if (isTomorrow && activePrayerData.d_date === todayStr) {
               isTomorrow = false;
-              fetchTodayPrayers();
+              viewDayOffset = 0;
+              fetchTodayPrayers(true);
               return;
             }
 
@@ -819,7 +1236,8 @@ document.addEventListener("DOMContentLoaded", function () {
               if (!window._lastDateChangeFetch || (nowMs - window._lastDateChangeFetch > 60000)) {
 
                 window._lastDateChangeFetch = nowMs;
-                fetchTodayPrayers();
+                viewDayOffset = 0;
+                fetchTodayPrayers(true);
               }
               return; // Wait for fetchTodayPrayers to rebuild everything
             }
@@ -868,17 +1286,12 @@ document.addEventListener("DOMContentLoaded", function () {
               }
 
               if (fsHijri) {
-                const hDate = typeof getHijriDateFallback === 'function' ? getHijriDateFallback(now) : "";
+                const hDate = formatHijriDate(data[0], now);
                 if (fsHijri.textContent !== hDate) fsHijri.textContent = hDate;
               }
 
               if (fsDate) {
-                const dDate = now.toLocaleDateString('en-GB', {
-                  weekday: 'long',
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                });
+                const dDate = formatGregorianDate(now);
                 if (fsDate.textContent !== dDate) fsDate.textContent = dDate;
               }
             }
@@ -906,30 +1319,32 @@ document.addEventListener("DOMContentLoaded", function () {
               if (nextLabel) {
                 // Use textContent to avoid XSS from a crafted nextPrayerKey
                 nextLabel.textContent = '';
-                nextLabel.appendChild(document.createTextNode('Next: '));
+                nextLabel.appendChild(document.createTextNode(tr().nextPrefix + ' '));
                 const strongEl = document.createElement('strong');
-                strongEl.textContent = nextPrayerKey;
+                strongEl.textContent = formatNextPrayerLabel(nextPrayerKey);
                 nextLabel.appendChild(strongEl);
               }
 
-              // Update highlights dynamically
-              document.querySelectorAll(".p-card, .jumuah-card").forEach(c => c.classList.remove("p-card-active"));
-              const pNext = nextPrayerKey.toLowerCase();
+              // Update highlights dynamically (only in live Today view)
+              if (viewDayOffset === 0) {
+                document.querySelectorAll(".p-card, .jumuah-card").forEach(c => c.classList.remove("p-card-active"));
+                const pNext = nextPrayerKey.toLowerCase();
 
-              if (isFriday && isZuhrJumuahActive && (pNext.includes("zuhr") || pNext.includes("jumuah"))) {
-                const zuhrCard = document.getElementById("card-zuhr");
-                if (zuhrCard) zuhrCard.classList.add("p-card-active");
-                document.querySelectorAll(".jumuah-card").forEach(jc => jc.classList.add("p-card-active"));
-              } else {
-                prayers.forEach(p => {
-                  if (pNext.includes(p.key.toLowerCase())) {
-                    const card = document.getElementById(`card-${p.key}`);
+                if (isFriday && isZuhrJumuahActive && (pNext.includes("zuhr") || pNext.includes("jumuah"))) {
+                  const zuhrCard = document.getElementById("card-zuhr");
+                  if (zuhrCard) zuhrCard.classList.add("p-card-active");
+                  document.querySelectorAll(".jumuah-card").forEach(jc => jc.classList.add("p-card-active"));
+                } else {
+                  prayers.forEach(p => {
+                    if (pNext.includes(p.key.toLowerCase())) {
+                      const card = document.getElementById(`card-${p.key}`);
+                      if (card) card.classList.add("p-card-active");
+                    }
+                  });
+                  if (pNext.includes("sunrise")) {
+                    const card = document.getElementById("card-sunrise");
                     if (card) card.classList.add("p-card-active");
                   }
-                });
-                if (pNext.includes("sunrise")) {
-                  const card = document.getElementById("card-sunrise");
-                  if (card) card.classList.add("p-card-active");
                 }
               }
             }
@@ -956,9 +1371,9 @@ document.addEventListener("DOMContentLoaded", function () {
             ["Fajr", "Zuhr", "Asr", "Maghrib", "Isha"].forEach(prayerName => {
               const key = prayerName.toLowerCase();
 
-              // Notification Check
+              // Notification Check (keyed by full ISO todayStr so keys never collide after 30 days)
               if (prayerStrings[prayerName] && timeNow === prayerStrings[prayerName]) {
-                const playKey = `${prayerName}-${now.getDate()}`;
+                const playKey = `${prayerName}-${todayStr}`;
                 if (!playedAzans[playKey]) {
                   playedAzans[playKey] = true;
                   let settings = {};
@@ -1034,12 +1449,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 // Full Screen Iqamah Display
                 if (timeNow === iqTime) {
-                  const fsKey = `${key}-${now.getDate()}`;
+                  const fsKey = `${key}-${todayStr}`;
                   if (!shownIqamahs[fsKey]) {
                     const showIqEnv = localStorage.getItem("showIqamahFullscreen");
                     const isIqEnabled = showIqEnv === "true" || (showIqEnv === null && isAndroid);
                     if (isIqEnabled) {
                       shownIqamahs[fsKey] = true;
+                      if (viewDayOffset !== 0 && activePreviewApi) {
+                        activePreviewApi.setOffset(0);
+                      }
                       const defaultDur = isAndroid ? "300" : "120";
                       const duration = Math.min(600, Math.max(15, parseInt(localStorage.getItem("iqamahFullscreenDuration") || defaultDur, 10)));
                       const fsOverlay = document.getElementById("iqamah-fullscreen");
@@ -1049,6 +1467,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         nameEl.textContent = `Jama’ah for ${prayerName}`;
                         if (arabicEl) arabicEl.textContent = `صلاة الجماعة - ${arabicNames[key] || ""}`;
                         if (iqamahFsTimeout) clearTimeout(iqamahFsTimeout);
+                        pauseGlobalRadio();
                         fsOverlay.classList.add("active");
                         iqamahFsTimeout = setTimeout(() => {
                           fsOverlay.classList.remove("active");
@@ -1059,7 +1478,7 @@ document.addEventListener("DOMContentLoaded", function () {
                   }
 
                   // Beep at Iqamah time
-                  const playKeyIq = `iq-beep-${key}-${now.getDate()}`;
+                  const playKeyIq = `iq-beep-${key}-${todayStr}`;
                   if (!playedAzans[playKeyIq]) {
                     playedAzans[playKeyIq] = true;
                     const beepEnabled = localStorage.getItem("beepAtIqamahJumuah") === "true";
@@ -1089,12 +1508,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
                   // Full Screen Jumuah Display
                   if (timeNow === jStr) {
-                    const fsKey = `jumuah-${index}-${now.getDate()}`;
+                    const fsKey = `jumuah-${index}-${todayStr}`;
                     if (!shownIqamahs[fsKey]) {
                       const showJuEnv = localStorage.getItem("showJumuahFullscreen");
                       const isJuEnabled = showJuEnv === "true" || (showJuEnv === null && isAndroid);
                       if (isJuEnabled) {
                         shownIqamahs[fsKey] = true;
+                        if (viewDayOffset !== 0 && activePreviewApi) {
+                          activePreviewApi.setOffset(0);
+                        }
                         const defaultDur = isAndroid ? "25" : "1";
                         const durationMin = Math.min(35, Math.max(1, parseInt(localStorage.getItem("jumuahFullscreenDuration") || defaultDur, 10)));
                         const fsOverlay = document.getElementById("iqamah-fullscreen");
@@ -1104,6 +1526,7 @@ document.addEventListener("DOMContentLoaded", function () {
                           nameEl.textContent = `Jumuah Khutbah ${index + 1}`;
                           if (arabicEl) arabicEl.textContent = `خطبة الجمعة ${index + 1}`;
                           if (iqamahFsTimeout) clearTimeout(iqamahFsTimeout);
+                          pauseGlobalRadio();
                           fsOverlay.classList.add("active");
                           iqamahFsTimeout = setTimeout(() => {
                             fsOverlay.classList.remove("active");
@@ -1114,7 +1537,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
 
                     // Beep at Jumuah time
-                    const playKeyJu = `ju-beep-${index}-${now.getDate()}`;
+                    const playKeyJu = `ju-beep-${index}-${todayStr}`;
                     if (!playedAzans[playKeyJu]) {
                       playedAzans[playKeyJu] = true;
                       const beepEnabled = localStorage.getItem("beepAtIqamahJumuah") === "true";
@@ -1155,16 +1578,106 @@ document.addEventListener("DOMContentLoaded", function () {
           clearTimeout(tableRefreshTimeout);
         }
 
+        // Wire multi-day preview API (-3..+7, 60s auto-return to Today)
+        activePreviewApi = {
+          setOffset: function (nextOffset) {
+            if (myCycleId !== scheduleCycleId) return;
+            var parsed = parseInt(nextOffset, 10);
+            if (isNaN(parsed)) parsed = 0;
+            var clamped = Math.max(MIN_PREVIEW_DAYS, Math.min(MAX_PREVIEW_DAYS, parsed));
+            if (previewReturnTimer) {
+              clearTimeout(previewReturnTimer);
+              previewReturnTimer = null;
+            }
+            if (clamped === viewDayOffset && clamped === 0) return;
+            viewDayOffset = clamped;
+            if (viewDayOffset !== 0) {
+              previewReturnTimer = setTimeout(function () {
+                if (myCycleId === scheduleCycleId && activePreviewApi) {
+                  activePreviewApi.setOffset(0);
+                }
+              }, PREVIEW_AUTO_RETURN_MS);
+            }
+            if (countdownInterval) clearInterval(countdownInterval);
+            if (tableRefreshTimeout) clearTimeout(tableRefreshTimeout);
+            nextTableIn = createTables();
+            refreshTables();
+          },
+          step: function (delta) {
+            // Advance linearly dot-by-dot (-3..+7) so the highlighted dot always matches
+            activePreviewApi.setOffset(viewDayOffset + delta);
+          }
+        };
+
+        activeLangRender = function () {
+          if (myCycleId !== scheduleCycleId) return;
+          if (countdownInterval) clearInterval(countdownInterval);
+          if (tableRefreshTimeout) clearTimeout(tableRefreshTimeout);
+          nextTableIn = createTables();
+          refreshTables();
+        };
+
+        if (!previewControlsWired) {
+          previewControlsWired = true;
+          const prayerPage = document.querySelector(".prayer-page");
+          if (prayerPage) {
+            var touchStartX = 0;
+            var touchStartY = 0;
+            prayerPage.addEventListener("touchstart", function (e) {
+              if (e.touches && e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+              }
+            }, { passive: true });
+            prayerPage.addEventListener("touchend", function (e) {
+              if (!activePreviewApi || !e.changedTouches || e.changedTouches.length !== 1) return;
+              var notifOverlay = document.getElementById("notif-modal-overlay");
+              if (notifOverlay && notifOverlay.classList.contains("open")) return;
+              var fsOverlay = document.getElementById("iqamah-fullscreen");
+              if (fsOverlay && fsOverlay.classList.contains("active")) return;
+              var dx = e.changedTouches[0].clientX - touchStartX;
+              var dy = e.changedTouches[0].clientY - touchStartY;
+              if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                var isRtl = (currentLang === 'ar');
+                if (dx < 0) {
+                  activePreviewApi.step(isRtl ? -1 : 1);
+                } else {
+                  activePreviewApi.step(isRtl ? 1 : -1);
+                }
+              }
+            }, { passive: true });
+          }
+
+          document.addEventListener("keydown", function (e) {
+            if (!activePreviewApi) return;
+            var notifOverlay = document.getElementById("notif-modal-overlay");
+            if (notifOverlay && notifOverlay.classList.contains("open")) return;
+            var fsOverlay = document.getElementById("iqamah-fullscreen");
+            if (fsOverlay && fsOverlay.classList.contains("active")) return;
+            var isRtl = (currentLang === 'ar');
+            if (e.key === "ArrowRight") {
+              activePreviewApi.step(isRtl ? -1 : 1);
+            } else if (e.key === "ArrowLeft") {
+              activePreviewApi.step(isRtl ? 1 : -1);
+            } else if (e.key === "Escape" && viewDayOffset !== 0) {
+              activePreviewApi.setOffset(0);
+            }
+          });
+        }
+
         let nextTableIn = createTables();
 
         // Schedule native notifications once per fetch (not on every table refresh)
         schedulePrayerNotifications(scheduleMap, prayers);
 
         function refreshTables() {
+          if (myCycleId !== scheduleCycleId) return;
           // Apply fallback delay if data shows no valid future times
           const delay = nextTableIn > 0 ? nextTableIn : 60000;
 
+          if (tableRefreshTimeout) clearTimeout(tableRefreshTimeout);
           tableRefreshTimeout = setTimeout(() => {
+            if (myCycleId !== scheduleCycleId) return;
             nextTableIn = createTables();
             refreshTables();
           }, Math.max(1000, delay));
@@ -1175,7 +1688,7 @@ document.addEventListener("DOMContentLoaded", function () {
         console.error("Prayer load error:", error);
         console.error("[Debug] Prayer load error stack:", error.stack || error.message);
         const cardsEl = document.getElementById("prayer-cards");
-        if (cardsEl) cardsEl.innerHTML = "<p style='color:#fff;text-align:center;padding:2vh'>Error loading prayer times.</p>";
+        if (cardsEl) cardsEl.innerHTML = "<p style='color:#fff;text-align:center;padding:2vh'>" + escHtml(tr().errorLoad) + "</p>";
       });
   }
 
@@ -1183,9 +1696,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!APP_CONFIG.showRamadanAnimation) return;
 
     const now = new Date();
+    const hParts = typeof window.getHijriParts === 'function' ? window.getHijriParts(now) : null;
     const hijriDate = typeof getHijriDateFallback === 'function' ? getHijriDateFallback(now) : "";
+    const isRamadanNow = (hParts && hParts.hm === 9) || (hijriDate && hijriDate.includes("Ramadan"));
 
-    if (hijriDate && hijriDate.includes("Ramadan")) {
+    if (isRamadanNow) {
       const cardContainer = document.getElementById("prayer-cards");
       const pageContainer = document.querySelector(".prayer-page");
       if (!cardContainer || !pageContainer) return;
@@ -1387,6 +1902,8 @@ document.addEventListener("DOMContentLoaded", function () {
   let autoOpenTimeout = null; // Track auto-open timeout to prevent leaks
   let cachedNotifications = null;
   let notifFetchPromise = null;
+  let notifFetchSeq = 0;
+  let notifRenderSeq = 0;
 
   function loadNotifications() {
     if (cachedNotifications !== null) {
@@ -1395,6 +1912,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (notifFetchPromise) return;
+    const myFetchSeq = ++notifFetchSeq;
 
     const CACHE_KEY = "masjid_notify_cache";
     const CACHE_TIME_KEY = "masjid_notify_cache_time";
@@ -1432,10 +1950,16 @@ document.addEventListener("DOMContentLoaded", function () {
       notifFetchPromise = fetch(FALLBACK_URL, { cache: 'no-store' })
         .then(function (response) { return response.json(); })
         .then(function (data) {
-          cachedNotifications = data;
-          renderNotifications(data);
+          notifFetchPromise = null;
+          if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
+          cachedNotifications = Array.isArray(data) ? data : [];
+          renderNotifications(cachedNotifications);
         })
-        .catch(function () { renderNotifications([]); });
+        .catch(function () {
+          notifFetchPromise = null;
+          if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
+          renderNotifications([]);
+        });
       return;
     }
 
@@ -1443,10 +1967,16 @@ document.addEventListener("DOMContentLoaded", function () {
       notifFetchPromise = fetch(FALLBACK_URL, { cache: 'no-store' })
         .then(function (response) { return response.json(); })
         .then(function (data) {
-          cachedNotifications = data;
-          renderNotifications(data);
+          notifFetchPromise = null;
+          if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
+          cachedNotifications = Array.isArray(data) ? data : [];
+          renderNotifications(cachedNotifications);
         })
-        .catch(function () { renderNotifications([]); });
+        .catch(function () {
+          notifFetchPromise = null;
+          if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
+          renderNotifications([]);
+        });
       return;
     }
 
@@ -1458,6 +1988,8 @@ document.addEventListener("DOMContentLoaded", function () {
         return response.json();
       })
       .then(function (data) {
+        notifFetchPromise = null;
+        if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
         if (!Array.isArray(data)) throw new Error('Invalid data format');
         localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         localStorage.setItem(CACHE_TIME_KEY, now.toString());
@@ -1465,8 +1997,13 @@ document.addEventListener("DOMContentLoaded", function () {
         renderNotifications(data);
       })
       .catch(function (err) {
+        if (myFetchSeq !== notifFetchSeq || isPageUnloaded) {
+          notifFetchPromise = null;
+          return;
+        }
         console.warn('Primary notifications load failed:', err);
         if (expiredCacheValid && parsedCache) {
+          notifFetchPromise = null;
           console.log('Using expired cached notifications');
           cachedNotifications = parsedCache;
           renderNotifications(parsedCache);
@@ -1480,25 +2017,23 @@ document.addEventListener("DOMContentLoaded", function () {
             return res.json();
           })
           .then(function (localData) {
-            if (!Array.isArray(localData)) {
-              cachedNotifications = [];
-            } else {
-              cachedNotifications = localData;
-            }
+            notifFetchPromise = null;
+            if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
+            cachedNotifications = Array.isArray(localData) ? localData : [];
             renderNotifications(cachedNotifications);
           })
           .catch(function (fallbackErr) {
+            notifFetchPromise = null;
+            if (myFetchSeq !== notifFetchSeq || isPageUnloaded) return;
             console.warn('Fallback notifications load failed:', fallbackErr);
             cachedNotifications = [];
             renderNotifications([]);
           });
-      })
-      .finally(function () {
-        notifFetchPromise = null;
       });
   }
 
   async function renderNotifications(data) {
+    const mySeq = ++notifRenderSeq;
     const headerEl = document.getElementById('prayer-header');
     if (!headerEl) return;
 
@@ -1570,12 +2105,29 @@ document.addEventListener("DOMContentLoaded", function () {
         var msgObj = { text: item.message, duration: dur, important: !!item.important, fontSize: fSize, image: item.image || null, qrLink: item.qrLink || null, hideInPortrait: !!item['hide-in-portrait'], startDate: item.startDate, endDate: item.endDate };
         if (item.qrLink) {
           var qrImage = await generateAndCacheQR(item.qrLink);
+          if (mySeq !== notifRenderSeq) return;
           if (qrImage) {
             msgObj.image = qrImage;
           }
         }
         validMessages.push(msgObj);
       }
+    }
+
+    // Shared utility: only accept safe http(s) or single-slash root-relative links for <a href>.
+    // Blocks javascript:, data:, vbscript:, and protocol-relative // links.
+    function safeHttpHref(raw) {
+      if (!raw || typeof raw !== 'string') return null;
+      var url = raw.replace(/[\x00-\x20]/g, '').trim();
+      if (url === '') return null;
+      var lower = url.toLowerCase();
+      if (lower.indexOf('https://') === 0 || lower.indexOf('http://') === 0) {
+        return raw.trim();
+      }
+      if (url.charAt(0) === '/' && url.charAt(1) !== '/') {
+        return raw.trim();
+      }
+      return null;
     }
 
     // Shared utility: only accept image URLs whose scheme is safe (http, https,
@@ -1647,6 +2199,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var textEl = document.createElement('span');
         textEl.className = 'notif-text';
         textEl.id = 'notif-text';
+        textEl.setAttribute('dir', 'auto');
         container.appendChild(textEl);
 
         headerEl.appendChild(container);
@@ -1700,10 +2253,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
       var modalContent = document.createElement('div');
       modalContent.className = 'notif-modal-content';
+      modalContent.setAttribute('dir', tr().dir);
 
       var modalHeader = document.createElement('div');
       modalHeader.className = 'notif-modal-header';
-      modalHeader.innerHTML = '<div class="notif-modal-title"><i class="mdi mdi-bell-outline"></i> Announcements</div>' +
+      modalHeader.innerHTML = '<div class="notif-modal-title"><i class="mdi mdi-bell-outline"></i> <span id="notif-modal-title-text">' + escHtml(tr().announcementsTitle) + '</span></div>' +
         '<button class="notif-modal-close" id="notif-modal-close"><i class="mdi mdi-close-circle-outline"></i></button>';
 
       var modalList = document.createElement('div');
@@ -1762,9 +2316,10 @@ document.addEventListener("DOMContentLoaded", function () {
         var iconOrImgHtml = '';
         var validatedImg = safeImageSrc(msg.image);
         if (validatedImg) {
-          var safeImgUrl = String(validatedImg).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-          if (msg.qrLink) {
-            var safeQrLink = String(msg.qrLink).replace(/"/g, '&quot;');
+          var safeImgUrl = escHtml(validatedImg);
+          var validatedHref = safeHttpHref(msg.qrLink);
+          if (validatedHref) {
+            var safeQrLink = escHtml(validatedHref);
             iconOrImgHtml = '<a href="' + safeQrLink + '" target="_blank" rel="noopener noreferrer"><img src="' + safeImgUrl + '" class="notif-modal-card-image" style="cursor:pointer;" /></a>';
           } else {
             iconOrImgHtml = '<img src="' + safeImgUrl + '" class="notif-modal-card-image" />';
@@ -1773,7 +2328,7 @@ document.addEventListener("DOMContentLoaded", function () {
           iconOrImgHtml = msg.important ? '<i class="mdi mdi-alert-decagram notif-modal-card-icon"></i>' : '';
         }
 
-        card.innerHTML = '<div class="notif-modal-card-top">' + iconOrImgHtml + '<div class="notif-modal-card-text">' + formatMsg(msg.text) + '</div></div>';
+        card.innerHTML = '<div class="notif-modal-card-top">' + iconOrImgHtml + '<div class="notif-modal-card-text" dir="auto">' + formatMsg(msg.text) + '</div></div>';
         modalList.appendChild(card);
       }
 
@@ -1842,7 +2397,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var currentIndex = 0;
 
       function triggerNextNotification(skipGap = false) {
-        if (!textEl || !document.body.contains(textEl)) {
+        if (mySeq !== notifRenderSeq || !textEl || !document.body.contains(textEl)) {
           if (notifRotationInterval) {
             clearTimeout(notifRotationInterval);
             notifRotationInterval = null;
@@ -1863,6 +2418,7 @@ document.addEventListener("DOMContentLoaded", function () {
         container.style.opacity = '0';
 
         notifTransitionTimeout = setTimeout(function () {
+          if (mySeq !== notifRenderSeq) return;
           // Clear current content during gap
           textEl.innerHTML = "";
           if (imgEl) imgEl.style.display = 'none';
@@ -1870,7 +2426,10 @@ document.addEventListener("DOMContentLoaded", function () {
           container.classList.remove('important');
 
           var gapMs = (typeof APP_CONFIG.notificationGapDuration === 'number') ? APP_CONFIG.notificationGapDuration * 1000 : 5000;
-          notifTransitionTimeout = setTimeout(showNext, gapMs);
+          notifTransitionTimeout = setTimeout(function () {
+            if (mySeq !== notifRenderSeq) return;
+            showNext();
+          }, gapMs);
         }, 400);
 
         function showNext() {
@@ -1926,13 +2485,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  // Schedule native prayer notifications (Capacitor / Android)
-  // Sound is handled natively via notification channels — no JS audio needed.
+  // Schedule native prayer notifications (Capacitor / Android) for a 7-day
+  // rolling window via PrayerNotification.syncFromSettings() so prayers keep
+  // firing even if the app isn't reopened daily, and tomorrow's Isha is never
+  // pinned back to today.
   function schedulePrayerNotifications(scheduleMap, prayers) {
     if (typeof PrayerNotification === 'undefined') return;
     if (!PrayerNotification.isCapacitor) return;
     if (isAndroidTV) return;
 
+    if (typeof PrayerNotification.syncFromSettings === 'function' && window.PrayerScheduleService) {
+      PrayerNotification.syncFromSettings(window.PrayerScheduleService);
+      return;
+    }
+
+    // Legacy fallback if PrayerScheduleService is unavailable
     const azanSettingsRaw = localStorage.getItem('azanSettings');
     let azanSettings = {};
     try {
@@ -1942,6 +2509,7 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
+    const now = new Date();
     const toSchedule = [];
     prayers.forEach(function (p) {
       const key = p.key || p.name.toLowerCase();
@@ -1949,25 +2517,25 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!config || !config.enabled) return;
 
       const prayerTime = scheduleMap.get(p.name);
-      if (!prayerTime) return;
+      if (!prayerTime || prayerTime <= now) return;
 
       toSchedule.push({
         key: key,
         name: p.name,
         time: prayerTime,
-        type: config.type  // 'azan', 'beep', or 'silent' — used to pick the right channel
+        type: config.type,
+        dayOffset: 0
       });
     });
 
     if (toSchedule.length > 0) {
-      // Only cancel and reschedule if we have new notifications to schedule
       PrayerNotification.cancelAll().then(function () {
         return PrayerNotification.scheduleAll(toSchedule);
       }).catch(function (e) {
         console.warn('Failed to cancel/reschedule notifications:', e);
       });
     } else {
-      // If no notifications to schedule, still ensure channels exist for future use
+      PrayerNotification.cancelAll().catch(function () {});
       PrayerNotification.ensureChannels().catch(function (e) {
         console.warn('Channel initialization failed:', e);
       });
@@ -1994,7 +2562,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // Clear any previous midnight timeout to prevent stacking
     if (midnightRefreshTimeout) clearTimeout(midnightRefreshTimeout);
     midnightRefreshTimeout = setTimeout(() => {
-      fetchTodayPrayers();
+      viewDayOffset = 0;
+      fetchTodayPrayers(true);
       refreshPrayersAtMidnight();
     }, timeUntilMidnight);
   }
@@ -2073,4 +2642,128 @@ document.addEventListener("DOMContentLoaded", function () {
       }
     }
   };
+
+  // Android hardware back button: close Announcements or Iqamah overlay before exiting
+  window.handleBackButton = function () {
+    const notifOverlay = document.getElementById("notif-modal-overlay");
+    if (notifOverlay && notifOverlay.classList.contains("open")) {
+      notifOverlay.classList.remove("open");
+      return true;
+    }
+    const fsOverlay = document.getElementById("iqamah-fullscreen");
+    if (fsOverlay && fsOverlay.classList.contains("active")) {
+      fsOverlay.classList.remove("active");
+      if (iqamahFsTimeout) {
+        clearTimeout(iqamahFsTimeout);
+        iqamahFsTimeout = null;
+      }
+      return true;
+    }
+    if (viewDayOffset !== 0 && activePreviewApi) {
+      activePreviewApi.setOffset(0);
+      return true;
+    }
+    return false;
+  };
+
+  // Language Switcher Button (EN <-> AR, shared masjid_tt_lang with Prayer Times & Ramadan)
+  (function initLangToggleButton() {
+    const langBtn = document.getElementById("lang-fab-button");
+    function setLanguage(nextLang) {
+      if (nextLang !== 'ar' && nextLang !== 'en') return;
+      if (nextLang === currentLang) return;
+      currentLang = nextLang;
+      try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (e) { /* ignore */ }
+      applyLanguageChrome();
+      if (typeof activeLangRender === 'function') {
+        activeLangRender();
+      }
+    }
+
+    if (langBtn) {
+      langBtn.addEventListener("click", function () {
+        setLanguage(currentLang === 'ar' ? 'en' : 'ar');
+      });
+    }
+
+    window.addEventListener("storage", function (e) {
+      if (e.key === LANG_STORAGE_KEY && (e.newValue === 'ar' || e.newValue === 'en')) {
+        setLanguage(e.newValue);
+      }
+    });
+  })();
+
+  // Manual Refresh Button (refetches iqamah-settings.json + notifications.json)
+  (function initManualRefreshButton() {
+    const refreshBtn = document.getElementById("refresh-fab-button");
+    if (!refreshBtn) return;
+
+    let isManualRefreshing = false;
+
+    function setBtnState(iconClass, stateClass) {
+      const icon = refreshBtn.querySelector("i");
+      if (icon) {
+        icon.className = "mdi " + iconClass;
+      }
+      refreshBtn.classList.remove("is-success", "is-warning");
+      if (stateClass) {
+        refreshBtn.classList.add(stateClass);
+      }
+    }
+
+    refreshBtn.addEventListener("click", function () {
+      if (isManualRefreshing || isPageUnloaded) return;
+      const svc = window.PrayerScheduleService;
+      if (!svc || typeof svc.forceRefreshAll !== "function") return;
+
+      isManualRefreshing = true;
+      if (manualRefreshResetTimer) {
+        clearTimeout(manualRefreshResetTimer);
+        manualRefreshResetTimer = null;
+      }
+      setBtnState("mdi-refresh mdi-spin", "");
+
+      svc.forceRefreshAll().then(function (res) {
+        isManualRefreshing = false;
+        if (isPageUnloaded) return;
+        const iqOk = Boolean(res && res.iqamahOk);
+        const notifyOk = Boolean(res && res.notifyOk);
+
+        if (notifyOk) {
+          notifFetchSeq++;
+          notifFetchPromise = null;
+          if (res && Array.isArray(res.notifyData)) {
+            cachedNotifications = res.notifyData;
+            if (!iqOk) {
+              renderNotifications(cachedNotifications);
+            }
+          } else {
+            cachedNotifications = null;
+            if (!iqOk) {
+              loadNotifications();
+            }
+          }
+        }
+
+        if (iqOk) {
+          viewDayOffset = 0;
+          activeFetchPromise = null;
+          fetchTodayPrayers(false);
+        }
+
+        if (iqOk && notifyOk) {
+          setBtnState("mdi-check", "is-success");
+          manualRefreshResetTimer = setTimeout(function () { setBtnState("mdi-refresh", ""); }, 1500);
+        } else {
+          setBtnState("mdi-alert-circle-outline", "is-warning");
+          manualRefreshResetTimer = setTimeout(function () { setBtnState("mdi-refresh", ""); }, 2000);
+        }
+      }).catch(function () {
+        isManualRefreshing = false;
+        if (isPageUnloaded) return;
+        setBtnState("mdi-alert-circle-outline", "is-warning");
+        manualRefreshResetTimer = setTimeout(function () { setBtnState("mdi-refresh", ""); }, 2000);
+      });
+    });
+  })();
 });

@@ -39,9 +39,7 @@
     window.isTV = ua.includes('masjid-tv') || (
         (window.Capacitor && window.Capacitor.getPlatform() === 'android') && (
             ua.includes('tv') ||
-            ua.includes('leanback') ||
-            ua.includes('largescreen') ||
-            !ua.includes('mobile')
+            ua.includes('leanback')
         )
     );
 
@@ -52,15 +50,19 @@
     if (window.isNative) {
         document.documentElement.classList.add("is-native");
         if (window.parent && window.parent !== window) {
-            try {
-                var parentStyle = window.parent.document.documentElement.style;
-                ['top', 'right', 'bottom', 'left'].forEach(function (dir) {
-                    var val = parentStyle.getPropertyValue('--safe-area-inset-' + dir);
-                    if (val) {
-                        document.documentElement.style.setProperty('--safe-area-inset-' + dir, val);
-                    }
-                });
-            } catch (e) { /* cross-origin */ }
+            var syncParentSafeAreaInsets = function () {
+                try {
+                    var parentStyle = window.parent.document.documentElement.style;
+                    ['top', 'right', 'bottom', 'left'].forEach(function (dir) {
+                        var val = parentStyle.getPropertyValue('--safe-area-inset-' + dir);
+                        if (val) {
+                            document.documentElement.style.setProperty('--safe-area-inset-' + dir, val);
+                        }
+                    });
+                } catch (e) { /* cross-origin */ }
+            };
+            syncParentSafeAreaInsets();
+            document.addEventListener('DOMContentLoaded', syncParentSafeAreaInsets);
         }
     }
 

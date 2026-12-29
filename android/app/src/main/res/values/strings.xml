@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Masjid App</string>
+    <string name="title_activity_main">Masjid App</string>
+    <string name="package_name">org.masjid.app</string>
+    <string name="custom_url_scheme">org.masjid.app</string>
+    <string name="widget_masjid_label">Masjid</string>
+    <string name="widget_compact_name">Prayer Times</string>
+    <string name="widget_next_name">Next</string>
+    <string name="widget_current_name">Current</string>
+    <string name="widget_compact_description">Shows the daily prayer schedule with the active prayer highlighted.</string>
+    <string name="widget_next_description">Shows the next prayer time with a live countdown.</string>
+    <string name="widget_current_description">Shows the current prayer block and time.</string>
+    <string name="widget_next_prayer_format">%1$s</string>
+    <string name="widget_current_prayer_format">%1$s</string>
+    <string name="widget_countdown_label">Countdown</string>
+    <string name="widget_iqamah_format">IQ: %1$s</string>
+    <string name="aa_radio_stations">📻 Quran Radio</string>
+    <string name="aa_prayer_announcements">🕌 Prayer Times</string>
+    <string name="aa_quran_recitations">📖 Quran Recitations</string>
+    <string name="aa_announce_all">📿 Announce All Prayer Times</string>
+    <string name="aa_announce_now">Announce Now</string>
+    <string name="aa_tts_intro">Assalamu Alaikum. Here are today\'s prayer times for %1$s.</string>
+    <string name="aa_tts_intro_next_prayer">The next prayer is %1$s at %2$s.</string>
+    <string name="aa_tts_intro_hijri_date">Today\'s Hijri date is %1$s.</string>
+    <string name="aa_tts_intro_subtitle_format">Next: %1$s %2$s  |  Hijri: %3$s</string>
+    <string name="aa_tts_prayer_with_iqamah">%1$s begins at %2$s, and Iqamah is at %3$s.</string>
+    <string name="aa_tts_sunrise">Sunrise is at %1$s.</string>
+    <string name="aa_tts_single_prayer">%1$s Azan %2$s, Iqamah is at %3$s.</string>
+    <string name="aa_tts_single_sunrise">Sunrise is at %1$s.</string>
+    <string name="aa_tts_outro">May Allah accept your prayers. Jazak Allahu Khairan.</string>
+    <string name="aa_stream_error">Stream unavailable. Try another station.</string>
+    <string name="aa_prayer_subtitle_format">Azan: %1$s  |  Iqamah: %2$s</string>
+    <string name="aa_sunrise_subtitle_format">Sunrise: %1$s</string>
+    <string name="aa_speaking">Speaking…</string>
+</resources>

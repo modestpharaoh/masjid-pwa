@@ -23,6 +23,19 @@
     <div class="corner-decor bottom-left"></div>
     <div class="corner-decor bottom-right"></div>
 
+    <!-- Language Switcher Button (directly under menu button, auto-hides with menu) -->
+    <button type="button" id="lang-fab-button" class="lang-fab-button" title="Switch to Arabic" aria-label="Switch to Arabic">ع</button>
+
+    <!-- Manual Refresh Button (under language button, auto-hides with menu) -->
+    <button type="button" id="refresh-fab-button" class="refresh-fab-button" title="Refresh Schedule &amp; Announcements" aria-label="Refresh Schedule and Announcements">
+      <i class="mdi mdi-refresh"></i>
+    </button>
+
+    <!-- Bottom-Left Theme Toggle Button (aligned with day dots & version tag) -->
+    <button type="button" id="theme-toggle-btn" class="theme-fab-button" title="Switch to Dark Mode" aria-label="Toggle Theme">
+      <i class="mdi mdi-weather-night"></i>
+    </button>
+
     <!-- Header: Clock + Next Prayer + Countdown + Dates -->
     <div id="prayer-header" class="prayer-header"></div>
 
@@ -59,12 +72,13 @@
           <span class="iqamah-fs-english" id="iqamah-fs-prayer-name"></span>
         </div>
         <div class="iqamah-fs-icon"><i class="mdi mdi-volume-off"></i></div>
-        <p class="iqamah-fs-note">Please keep quiet and silent your phone</p>
+        <p class="iqamah-fs-note" id="iqamah-fs-note">Please keep quiet and silent your phone</p>
       </div>
     </div>
   </div>
   <script src="../js/celestial.js"></script>
   <script src="../js/hijri-converter.js"></script>
+  <script src="../js/prayer-schedule-service.js"></script>
   <script src="../js/qrcode.min.js"></script>
   <script src="../js/notification-helper.js"></script>
   <script src="../js/prayers-tables.js"></script>

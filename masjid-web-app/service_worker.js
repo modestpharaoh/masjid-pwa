@@ -42,6 +42,8 @@ const staticUrlsToCache = [
     'assets/css/materialdesignicons.min.css',
     'assets/css/style.css',
     'assets/css/style-static.css',
+    'assets/css/timetable.css',
+    'assets/css/radio.css',
     'assets/fonts/materialdesignicons-webfont.eot',
     'assets/fonts/materialdesignicons-webfont.ttf',
     'assets/fonts/materialdesignicons-webfont.woff',
@@ -81,6 +83,7 @@ const staticUrlsToCache = [
     'assets/js/hijri-converter.js',
     'assets/js/prayers-tables.js',
     'assets/files/prayers-tables.html',
+    'assets/js/prayer-schedule-service.js',
     'assets/js/prayer-times.js',
     'assets/js/prayer-export.js',
     'assets/js/export-handler.js',
@@ -106,12 +109,13 @@ const staticUrlsToCache = [
     'assets/files/what-new.html',
     'assets/files/404.html',
     'assets/js/radio.js',
+    'assets/js/mp3quran-service.js',
     'assets/js/events.js',
     'assets/js/posts.js',
     'assets/js/tasbih.js',
     'assets/js/azkar.js',
     'assets/js/quran.js',
-    'assets/js/chatbot.js',
+    // 'assets/js/chatbot.js', // Temporarily disabled
     'assets/js/global-radio.js',
     'assets/data/radio-channels.json',
     'assets/data/notifications.json',
@@ -176,14 +180,14 @@ self.addEventListener('install', event => {
         caches.open(STATIC_CACHE_NAME)
             .then(async cache => {
                 console.log('Opened static cache: ' + STATIC_CACHE_NAME);
-                
+
                 // Use Promise.allSettled to ensure that one failing asset doesn't stop the whole installation
                 const results = await Promise.allSettled(
                     staticUrlsToCache.map(async url => {
                         try {
                             const response = await fetch(new Request(url, { cache: 'reload' }));
                             if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-                            
+
                             const headers = new Headers(response.headers);
                             headers.set('x-cache-timestamp', Date.now().toString());
                             const responseWithTimestamp = new Response(response.body, {
@@ -220,9 +224,14 @@ self.addEventListener('fetch', event => {
     // Bypass radio streams (external) to avoid Mixed Content and handle redirects natively
     // Service Worker fetch has issues with redirects to http and media range requests
     // Also bypass notify.json to allow JS to properly handle fetch failures and fallbacks
+    var isCrossOrigin = false;
+    try { isCrossOrigin = new URL(requestUrl).origin !== self.location.origin; } catch (e) { isCrossOrigin = false; }
+
     if (requestUrl.includes('radiojar.com') ||
         requestUrl.includes('mp3islam.com') ||
         requestUrl.includes('qurango.net') ||
+        requestUrl.includes('mp3quran.net') ||
+        (isCrossOrigin && !requestUrl.includes('verses.quran.com') && (event.request.destination === 'audio' || event.request.headers.get('range'))) ||
         requestUrl.includes('open-meteo.com') ||
         requestUrl.includes('geolocation-db.com') ||
         requestUrl.includes('freeipapi.com') ||
@@ -235,6 +244,7 @@ self.addEventListener('fetch', event => {
     if (event.request.mode === 'navigate' &&
         event.request.destination === 'document' &&
         new URL(requestUrl).origin === self.location.origin &&
+        !requestUrl.includes('/assets/') &&
         !requestUrl.includes('/wp-content/') &&
         !requestUrl.includes('/masjid-content/') &&
         !requestUrl.includes('/api/') &&
@@ -329,8 +339,9 @@ self.addEventListener('fetch', event => {
                 }
 
                 // Final fallback
-                if (event.request.mode === 'navigate' ||
-                    (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) {
+                if ((event.request.mode === 'navigate' ||
+                    (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) &&
+                    !requestUrl.includes('/assets/')) {
                     return caches.match('index.html');
                 }
 

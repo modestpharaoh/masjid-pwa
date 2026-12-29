@@ -137,9 +137,12 @@ class CelestialSystem {
             this.container.prepend(this.weatherContainer);
             this.container.prepend(this.bodiesContainer);
             this.container.prepend(this.skyLayer);
+            // Reset dedup code so applyWeather repopulates particles into the newly created weatherContainer
+            this._lastWeatherCode = null;
         } else {
             this.skyLayer = document.querySelector(".sky-layer");
             this.bodiesContainer = document.querySelector(".celestial-bodies");
+            this.arcSvg = document.querySelector(".celestial-arc");
             this.sun = document.querySelector(".celestial-sun");
             this.moon = document.querySelector(".celestial-moon");
             this.buildingLayer = document.querySelector(".building-layer");
@@ -415,19 +418,26 @@ class CelestialSystem {
         const humRounded = Math.round(humidity);
 
         // Use textContent for data nodes to eliminate any injection surface
+        var isAr = false;
+        try { isAr = localStorage.getItem('masjid_tt_lang') === 'ar'; } catch (e) { isAr = false; }
+
         stats.innerHTML = '';
         const items = [
-            { icon: 'mdi-thermometer', text: `${tempRounded}\u00b0C` },
-            { icon: 'mdi-water-percent', text: `${humRounded}%` },
-            { icon: 'mdi-weather-windy', text: `${windRounded}km/h` }
+            { icon: 'mdi-thermometer', text: `${tempRounded}\u00b0C`, rtl: false },
+            { icon: 'mdi-water-percent', text: `${humRounded}%`, rtl: false },
+            { icon: 'mdi-weather-windy', text: isAr ? `${windRounded} \u0643\u0645/\u0633` : `${windRounded}km/h`, rtl: isAr }
         ];
-        items.forEach(({ icon, text }) => {
+        items.forEach(({ icon, text, rtl }) => {
             const div = document.createElement('div');
             div.className = 'stat-item';
             const i = document.createElement('i');
             i.className = `mdi ${icon}`;
             div.appendChild(i);
-            div.appendChild(document.createTextNode(` ${text}`));
+            const valSpan = document.createElement('span');
+            valSpan.className = rtl ? 'bidi-rtl-dur' : 'bidi-time';
+            valSpan.setAttribute('dir', rtl ? 'rtl' : 'ltr');
+            valSpan.textContent = text;
+            div.appendChild(valSpan);
             stats.appendChild(div);
         });
     }

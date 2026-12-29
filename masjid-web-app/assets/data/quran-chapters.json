@@ -7,7 +7,7 @@
             "bismillah_pre": false,
             "name_simple": "Al-Fatihah",
             "name_complex": "Al-Fātiĥah",
-            "name_arabic": "الفاتحة",
+            "name_arabic": "الْفَاتِحَة",
             "verses_count": 7,
             "pages": [
                 1,
@@ -25,7 +25,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Baqarah",
             "name_complex": "Al-Baqarah",
-            "name_arabic": "البقرة",
+            "name_arabic": "الْبَقَرَة",
             "verses_count": 286,
             "pages": [
                 2,
@@ -43,7 +43,7 @@
             "bismillah_pre": true,
             "name_simple": "Ali 'Imran",
             "name_complex": "Āli `Imrān",
-            "name_arabic": "آل عمران",
+            "name_arabic": "آلِ عِمْرَان",
             "verses_count": 200,
             "pages": [
                 50,
@@ -61,7 +61,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nisa",
             "name_complex": "An-Nisā",
-            "name_arabic": "النساء",
+            "name_arabic": "النِّسَاء",
             "verses_count": 176,
             "pages": [
                 77,
@@ -79,7 +79,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ma'idah",
             "name_complex": "Al-Mā'idah",
-            "name_arabic": "المائدة",
+            "name_arabic": "الْمَائِدَة",
             "verses_count": 120,
             "pages": [
                 106,
@@ -97,7 +97,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-An'am",
             "name_complex": "Al-'An`ām",
-            "name_arabic": "الأنعام",
+            "name_arabic": "الْأَنْعَام",
             "verses_count": 165,
             "pages": [
                 128,
@@ -115,7 +115,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-A'raf",
             "name_complex": "Al-'A`rāf",
-            "name_arabic": "الأعراف",
+            "name_arabic": "الْأَعْرَاف",
             "verses_count": 206,
             "pages": [
                 151,
@@ -133,7 +133,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Anfal",
             "name_complex": "Al-'Anfāl",
-            "name_arabic": "الأنفال",
+            "name_arabic": "الْأَنْفَال",
             "verses_count": 75,
             "pages": [
                 177,
@@ -151,7 +151,7 @@
             "bismillah_pre": false,
             "name_simple": "At-Tawbah",
             "name_complex": "At-Tawbah",
-            "name_arabic": "التوبة",
+            "name_arabic": "التَّوْبَة",
             "verses_count": 129,
             "pages": [
                 187,
@@ -169,7 +169,7 @@
             "bismillah_pre": true,
             "name_simple": "Yunus",
             "name_complex": "Yūnus",
-            "name_arabic": "يونس",
+            "name_arabic": "يُونُس",
             "verses_count": 109,
             "pages": [
                 208,
@@ -187,7 +187,7 @@
             "bismillah_pre": true,
             "name_simple": "Hud",
             "name_complex": "Hūd",
-            "name_arabic": "هود",
+            "name_arabic": "هُود",
             "verses_count": 123,
             "pages": [
                 221,
@@ -205,7 +205,7 @@
             "bismillah_pre": true,
             "name_simple": "Yusuf",
             "name_complex": "Yūsuf",
-            "name_arabic": "يوسف",
+            "name_arabic": "يُوسُف",
             "verses_count": 111,
             "pages": [
                 235,
@@ -223,7 +223,7 @@
             "bismillah_pre": true,
             "name_simple": "Ar-Ra'd",
             "name_complex": "Ar-Ra`d",
-            "name_arabic": "الرعد",
+            "name_arabic": "الرَّعْد",
             "verses_count": 43,
             "pages": [
                 249,
@@ -241,7 +241,7 @@
             "bismillah_pre": true,
             "name_simple": "Ibrahim",
             "name_complex": "Ibrāhīm",
-            "name_arabic": "ابراهيم",
+            "name_arabic": "إِبْرَاهِيم",
             "verses_count": 52,
             "pages": [
                 255,
@@ -259,7 +259,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Hijr",
             "name_complex": "Al-Ĥijr",
-            "name_arabic": "الحجر",
+            "name_arabic": "الْحِجْر",
             "verses_count": 99,
             "pages": [
                 262,
@@ -277,7 +277,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nahl",
             "name_complex": "An-Naĥl",
-            "name_arabic": "النحل",
+            "name_arabic": "النَّحْل",
             "verses_count": 128,
             "pages": [
                 267,
@@ -295,7 +295,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Isra",
             "name_complex": "Al-'Isrā",
-            "name_arabic": "الإسراء",
+            "name_arabic": "الْإِسْرَاء",
             "verses_count": 111,
             "pages": [
                 282,
@@ -313,7 +313,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Kahf",
             "name_complex": "Al-Kahf",
-            "name_arabic": "الكهف",
+            "name_arabic": "الْكَهْف",
             "verses_count": 110,
             "pages": [
                 293,
@@ -331,7 +331,7 @@
             "bismillah_pre": true,
             "name_simple": "Maryam",
             "name_complex": "Maryam",
-            "name_arabic": "مريم",
+            "name_arabic": "مَرْيَم",
             "verses_count": 98,
             "pages": [
                 305,
@@ -349,7 +349,7 @@
             "bismillah_pre": true,
             "name_simple": "Taha",
             "name_complex": "Ţāhā",
-            "name_arabic": "طه",
+            "name_arabic": "طَه",
             "verses_count": 135,
             "pages": [
                 312,
@@ -367,7 +367,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Anbya",
             "name_complex": "Al-'Anbyā",
-            "name_arabic": "الأنبياء",
+            "name_arabic": "الْأَنْبِيَاء",
             "verses_count": 112,
             "pages": [
                 322,
@@ -385,7 +385,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Hajj",
             "name_complex": "Al-Ĥajj",
-            "name_arabic": "الحج",
+            "name_arabic": "الْحَجّ",
             "verses_count": 78,
             "pages": [
                 332,
@@ -403,7 +403,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mu'minun",
             "name_complex": "Al-Mu'minūn",
-            "name_arabic": "المؤمنون",
+            "name_arabic": "الْمُؤْمِنُون",
             "verses_count": 118,
             "pages": [
                 342,
@@ -421,7 +421,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nur",
             "name_complex": "An-Nūr",
-            "name_arabic": "النور",
+            "name_arabic": "النُّور",
             "verses_count": 64,
             "pages": [
                 350,
@@ -439,7 +439,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Furqan",
             "name_complex": "Al-Furqān",
-            "name_arabic": "الفرقان",
+            "name_arabic": "الْفُرْقَان",
             "verses_count": 77,
             "pages": [
                 359,
@@ -457,7 +457,7 @@
             "bismillah_pre": true,
             "name_simple": "Ash-Shu'ara",
             "name_complex": "Ash-Shu`arā",
-            "name_arabic": "الشعراء",
+            "name_arabic": "الشُّعَرَاء",
             "verses_count": 227,
             "pages": [
                 367,
@@ -475,7 +475,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Naml",
             "name_complex": "An-Naml",
-            "name_arabic": "النمل",
+            "name_arabic": "النَّمْل",
             "verses_count": 93,
             "pages": [
                 377,
@@ -493,7 +493,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qasas",
             "name_complex": "Al-Qaşaş",
-            "name_arabic": "القصص",
+            "name_arabic": "الْقَصَص",
             "verses_count": 88,
             "pages": [
                 385,
@@ -511,7 +511,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-'Ankabut",
             "name_complex": "Al-`Ankabūt",
-            "name_arabic": "العنكبوت",
+            "name_arabic": "الْعَنْكَبُوت",
             "verses_count": 69,
             "pages": [
                 396,
@@ -529,7 +529,7 @@
             "bismillah_pre": true,
             "name_simple": "Ar-Rum",
             "name_complex": "Ar-Rūm",
-            "name_arabic": "الروم",
+            "name_arabic": "الرُّوم",
             "verses_count": 60,
             "pages": [
                 404,
@@ -547,7 +547,7 @@
             "bismillah_pre": true,
             "name_simple": "Luqman",
             "name_complex": "Luqmān",
-            "name_arabic": "لقمان",
+            "name_arabic": "لُقْمَان",
             "verses_count": 34,
             "pages": [
                 411,
@@ -565,7 +565,7 @@
             "bismillah_pre": true,
             "name_simple": "As-Sajdah",
             "name_complex": "As-Sajdah",
-            "name_arabic": "السجدة",
+            "name_arabic": "السَّجْدَة",
             "verses_count": 30,
             "pages": [
                 415,
@@ -583,7 +583,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ahzab",
             "name_complex": "Al-'Aĥzāb",
-            "name_arabic": "الأحزاب",
+            "name_arabic": "الْأَحْزَاب",
             "verses_count": 73,
             "pages": [
                 418,
@@ -601,7 +601,7 @@
             "bismillah_pre": true,
             "name_simple": "Saba",
             "name_complex": "Saba",
-            "name_arabic": "سبإ",
+            "name_arabic": "سَبَأ",
             "verses_count": 54,
             "pages": [
                 428,
@@ -619,7 +619,7 @@
             "bismillah_pre": true,
             "name_simple": "Fatir",
             "name_complex": "Fāţir",
-            "name_arabic": "فاطر",
+            "name_arabic": "فَاطِر",
             "verses_count": 45,
             "pages": [
                 434,
@@ -655,7 +655,7 @@
             "bismillah_pre": true,
             "name_simple": "As-Saffat",
             "name_complex": "Aş-Şāffāt",
-            "name_arabic": "الصافات",
+            "name_arabic": "الصَّافَّات",
             "verses_count": 182,
             "pages": [
                 446,
@@ -691,7 +691,7 @@
             "bismillah_pre": true,
             "name_simple": "Az-Zumar",
             "name_complex": "Az-Zumar",
-            "name_arabic": "الزمر",
+            "name_arabic": "الزُّمَر",
             "verses_count": 75,
             "pages": [
                 458,
@@ -709,7 +709,7 @@
             "bismillah_pre": true,
             "name_simple": "Ghafir",
             "name_complex": "Ghāfir",
-            "name_arabic": "غافر",
+            "name_arabic": "غَافِر",
             "verses_count": 85,
             "pages": [
                 467,
@@ -727,7 +727,7 @@
             "bismillah_pre": true,
             "name_simple": "Fussilat",
             "name_complex": "Fuşşilat",
-            "name_arabic": "فصلت",
+            "name_arabic": "فُصِّلَت",
             "verses_count": 54,
             "pages": [
                 477,
@@ -745,7 +745,7 @@
             "bismillah_pre": true,
             "name_simple": "Ash-Shuraa",
             "name_complex": "Ash-Shūraá",
-            "name_arabic": "الشورى",
+            "name_arabic": "الشُّورَى",
             "verses_count": 53,
             "pages": [
                 483,
@@ -763,7 +763,7 @@
             "bismillah_pre": true,
             "name_simple": "Az-Zukhruf",
             "name_complex": "Az-Zukhruf",
-            "name_arabic": "الزخرف",
+            "name_arabic": "الزُّخْرُف",
             "verses_count": 89,
             "pages": [
                 489,
@@ -781,7 +781,7 @@
             "bismillah_pre": true,
             "name_simple": "Ad-Dukhan",
             "name_complex": "Ad-Dukhān",
-            "name_arabic": "الدخان",
+            "name_arabic": "الدُّخَان",
             "verses_count": 59,
             "pages": [
                 496,
@@ -799,7 +799,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Jathiyah",
             "name_complex": "Al-Jāthiyah",
-            "name_arabic": "الجاثية",
+            "name_arabic": "الْجَاثِيَة",
             "verses_count": 37,
             "pages": [
                 499,
@@ -817,7 +817,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ahqaf",
             "name_complex": "Al-'Aĥqāf",
-            "name_arabic": "الأحقاف",
+            "name_arabic": "الْأَحْقَاف",
             "verses_count": 35,
             "pages": [
                 502,
@@ -835,7 +835,7 @@
             "bismillah_pre": true,
             "name_simple": "Muhammad",
             "name_complex": "Muĥammad",
-            "name_arabic": "محمد",
+            "name_arabic": "مُحَمَّد",
             "verses_count": 38,
             "pages": [
                 507,
@@ -853,7 +853,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Fath",
             "name_complex": "Al-Fatĥ",
-            "name_arabic": "الفتح",
+            "name_arabic": "الْفَتْح",
             "verses_count": 29,
             "pages": [
                 511,
@@ -871,7 +871,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Hujurat",
             "name_complex": "Al-Ĥujurāt",
-            "name_arabic": "الحجرات",
+            "name_arabic": "الْحُجُرَات",
             "verses_count": 18,
             "pages": [
                 515,
@@ -907,7 +907,7 @@
             "bismillah_pre": true,
             "name_simple": "Adh-Dhariyat",
             "name_complex": "Adh-Dhāriyāt",
-            "name_arabic": "الذاريات",
+            "name_arabic": "الذَّارِيَات",
             "verses_count": 60,
             "pages": [
                 520,
@@ -925,7 +925,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Tur",
             "name_complex": "Aţ-Ţūr",
-            "name_arabic": "الطور",
+            "name_arabic": "الطُّور",
             "verses_count": 49,
             "pages": [
                 523,
@@ -943,7 +943,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Najm",
             "name_complex": "An-Najm",
-            "name_arabic": "النجم",
+            "name_arabic": "النَّجْم",
             "verses_count": 62,
             "pages": [
                 526,
@@ -961,7 +961,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qamar",
             "name_complex": "Al-Qamar",
-            "name_arabic": "القمر",
+            "name_arabic": "الْقَمَر",
             "verses_count": 55,
             "pages": [
                 528,
@@ -979,7 +979,7 @@
             "bismillah_pre": true,
             "name_simple": "Ar-Rahman",
             "name_complex": "Ar-Raĥmān",
-            "name_arabic": "الرحمن",
+            "name_arabic": "الرَّحْمَٰن",
             "verses_count": 78,
             "pages": [
                 531,
@@ -997,7 +997,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Waqi'ah",
             "name_complex": "Al-Wāqi`ah",
-            "name_arabic": "الواقعة",
+            "name_arabic": "الْوَاقِعَة",
             "verses_count": 96,
             "pages": [
                 534,
@@ -1015,7 +1015,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Hadid",
             "name_complex": "Al-Ĥadīd",
-            "name_arabic": "الحديد",
+            "name_arabic": "الْحَدِيد",
             "verses_count": 29,
             "pages": [
                 537,
@@ -1033,7 +1033,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mujadila",
             "name_complex": "Al-Mujādila",
-            "name_arabic": "المجادلة",
+            "name_arabic": "الْمُجَادَلَة",
             "verses_count": 22,
             "pages": [
                 542,
@@ -1051,7 +1051,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Hashr",
             "name_complex": "Al-Ĥashr",
-            "name_arabic": "الحشر",
+            "name_arabic": "الْحَشْر",
             "verses_count": 24,
             "pages": [
                 545,
@@ -1069,7 +1069,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mumtahanah",
             "name_complex": "Al-Mumtaĥanah",
-            "name_arabic": "الممتحنة",
+            "name_arabic": "الْمُمْتَحَنَة",
             "verses_count": 13,
             "pages": [
                 549,
@@ -1087,7 +1087,7 @@
             "bismillah_pre": true,
             "name_simple": "As-Saf",
             "name_complex": "Aş-Şaf",
-            "name_arabic": "الصف",
+            "name_arabic": "الصَّفّ",
             "verses_count": 14,
             "pages": [
                 551,
@@ -1105,7 +1105,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Jumu'ah",
             "name_complex": "Al-Jumu`ah",
-            "name_arabic": "الجمعة",
+            "name_arabic": "الْجُمُعَة",
             "verses_count": 11,
             "pages": [
                 553,
@@ -1123,7 +1123,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Munafiqun",
             "name_complex": "Al-Munāfiqūn",
-            "name_arabic": "المنافقون",
+            "name_arabic": "الْمُنَافِقُون",
             "verses_count": 11,
             "pages": [
                 554,
@@ -1141,7 +1141,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Taghabun",
             "name_complex": "At-Taghābun",
-            "name_arabic": "التغابن",
+            "name_arabic": "التَّغَابُن",
             "verses_count": 18,
             "pages": [
                 556,
@@ -1159,7 +1159,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Talaq",
             "name_complex": "Aţ-Ţalāq",
-            "name_arabic": "الطلاق",
+            "name_arabic": "الطَّلَاق",
             "verses_count": 12,
             "pages": [
                 558,
@@ -1177,7 +1177,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Tahrim",
             "name_complex": "At-Taĥrīm",
-            "name_arabic": "التحريم",
+            "name_arabic": "التَّحْرِيم",
             "verses_count": 12,
             "pages": [
                 560,
@@ -1195,7 +1195,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mulk",
             "name_complex": "Al-Mulk",
-            "name_arabic": "الملك",
+            "name_arabic": "الْمُلْك",
             "verses_count": 30,
             "pages": [
                 562,
@@ -1213,7 +1213,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qalam",
             "name_complex": "Al-Qalam",
-            "name_arabic": "القلم",
+            "name_arabic": "الْقَلَم",
             "verses_count": 52,
             "pages": [
                 564,
@@ -1231,7 +1231,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Haqqah",
             "name_complex": "Al-Ĥāqqah",
-            "name_arabic": "الحاقة",
+            "name_arabic": "الْحَاقَّة",
             "verses_count": 52,
             "pages": [
                 566,
@@ -1249,7 +1249,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ma'arij",
             "name_complex": "Al-Ma`ārij",
-            "name_arabic": "المعارج",
+            "name_arabic": "الْمَعَارِج",
             "verses_count": 44,
             "pages": [
                 568,
@@ -1267,7 +1267,7 @@
             "bismillah_pre": true,
             "name_simple": "Nuh",
             "name_complex": "Nūĥ",
-            "name_arabic": "نوح",
+            "name_arabic": "نُوح",
             "verses_count": 28,
             "pages": [
                 570,
@@ -1285,7 +1285,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Jinn",
             "name_complex": "Al-Jinn",
-            "name_arabic": "الجن",
+            "name_arabic": "الْجِنّ",
             "verses_count": 28,
             "pages": [
                 572,
@@ -1303,7 +1303,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Muzzammil",
             "name_complex": "Al-Muzzammil",
-            "name_arabic": "المزمل",
+            "name_arabic": "الْمُزَّمِّل",
             "verses_count": 20,
             "pages": [
                 574,
@@ -1321,7 +1321,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Muddaththir",
             "name_complex": "Al-Muddaththir",
-            "name_arabic": "المدثر",
+            "name_arabic": "الْمُدَّثِّر",
             "verses_count": 56,
             "pages": [
                 575,
@@ -1339,7 +1339,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qiyamah",
             "name_complex": "Al-Qiyāmah",
-            "name_arabic": "القيامة",
+            "name_arabic": "الْقِيَامَة",
             "verses_count": 40,
             "pages": [
                 577,
@@ -1357,7 +1357,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Insan",
             "name_complex": "Al-'Insān",
-            "name_arabic": "الانسان",
+            "name_arabic": "الْإِنْسَان",
             "verses_count": 31,
             "pages": [
                 578,
@@ -1375,7 +1375,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mursalat",
             "name_complex": "Al-Mursalāt",
-            "name_arabic": "المرسلات",
+            "name_arabic": "الْمُرْسَلَات",
             "verses_count": 50,
             "pages": [
                 580,
@@ -1393,7 +1393,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Naba",
             "name_complex": "An-Naba",
-            "name_arabic": "النبإ",
+            "name_arabic": "النَّبَأ",
             "verses_count": 40,
             "pages": [
                 582,
@@ -1411,7 +1411,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nazi'at",
             "name_complex": "An-Nāzi`āt",
-            "name_arabic": "النازعات",
+            "name_arabic": "النَّازِعَات",
             "verses_count": 46,
             "pages": [
                 583,
@@ -1429,7 +1429,7 @@
             "bismillah_pre": true,
             "name_simple": "'Abasa",
             "name_complex": "`Abasa",
-            "name_arabic": "عبس",
+            "name_arabic": "عَبَسَ",
             "verses_count": 42,
             "pages": [
                 585,
@@ -1447,7 +1447,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Takwir",
             "name_complex": "At-Takwīr",
-            "name_arabic": "التكوير",
+            "name_arabic": "التَّكْوِير",
             "verses_count": 29,
             "pages": [
                 586,
@@ -1465,7 +1465,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Infitar",
             "name_complex": "Al-'Infiţār",
-            "name_arabic": "الإنفطار",
+            "name_arabic": "الْإِنْفِطَار",
             "verses_count": 19,
             "pages": [
                 587,
@@ -1483,7 +1483,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Mutaffifin",
             "name_complex": "Al-Muţaffifīn",
-            "name_arabic": "المطففين",
+            "name_arabic": "الْمُطَفِّفِين",
             "verses_count": 36,
             "pages": [
                 587,
@@ -1501,7 +1501,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Inshiqaq",
             "name_complex": "Al-'Inshiqāq",
-            "name_arabic": "الإنشقاق",
+            "name_arabic": "الْإِنْشِقَاق",
             "verses_count": 25,
             "pages": [
                 589,
@@ -1519,7 +1519,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Buruj",
             "name_complex": "Al-Burūj",
-            "name_arabic": "البروج",
+            "name_arabic": "الْبُرُوج",
             "verses_count": 22,
             "pages": [
                 590,
@@ -1537,7 +1537,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Tariq",
             "name_complex": "Aţ-Ţāriq",
-            "name_arabic": "الطارق",
+            "name_arabic": "الطَّارِق",
             "verses_count": 17,
             "pages": [
                 591,
@@ -1555,7 +1555,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-A'la",
             "name_complex": "Al-'A`lá",
-            "name_arabic": "الأعلى",
+            "name_arabic": "الْأَعْلَى",
             "verses_count": 19,
             "pages": [
                 591,
@@ -1573,7 +1573,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ghashiyah",
             "name_complex": "Al-Ghāshiyah",
-            "name_arabic": "الغاشية",
+            "name_arabic": "الْغَاشِيَة",
             "verses_count": 26,
             "pages": [
                 592,
@@ -1591,7 +1591,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Fajr",
             "name_complex": "Al-Fajr",
-            "name_arabic": "الفجر",
+            "name_arabic": "الْفَجْر",
             "verses_count": 30,
             "pages": [
                 593,
@@ -1609,7 +1609,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Balad",
             "name_complex": "Al-Balad",
-            "name_arabic": "البلد",
+            "name_arabic": "الْبَلَد",
             "verses_count": 20,
             "pages": [
                 594,
@@ -1627,7 +1627,7 @@
             "bismillah_pre": true,
             "name_simple": "Ash-Shams",
             "name_complex": "Ash-Shams",
-            "name_arabic": "الشمس",
+            "name_arabic": "الشَّمْس",
             "verses_count": 15,
             "pages": [
                 595,
@@ -1645,7 +1645,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Layl",
             "name_complex": "Al-Layl",
-            "name_arabic": "الليل",
+            "name_arabic": "اللَّيْل",
             "verses_count": 21,
             "pages": [
                 595,
@@ -1663,7 +1663,7 @@
             "bismillah_pre": true,
             "name_simple": "Ad-Duhaa",
             "name_complex": "Ađ-Đuĥaá",
-            "name_arabic": "الضحى",
+            "name_arabic": "الضُّحَى",
             "verses_count": 11,
             "pages": [
                 596,
@@ -1681,7 +1681,7 @@
             "bismillah_pre": true,
             "name_simple": "Ash-Sharh",
             "name_complex": "Ash-Sharĥ",
-            "name_arabic": "الشرح",
+            "name_arabic": "الشَّرْح",
             "verses_count": 8,
             "pages": [
                 596,
@@ -1699,7 +1699,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Tin",
             "name_complex": "At-Tīn",
-            "name_arabic": "التين",
+            "name_arabic": "التِّين",
             "verses_count": 8,
             "pages": [
                 597,
@@ -1717,7 +1717,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-'Alaq",
             "name_complex": "Al-`Alaq",
-            "name_arabic": "العلق",
+            "name_arabic": "الْعَلَق",
             "verses_count": 19,
             "pages": [
                 597,
@@ -1735,7 +1735,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qadr",
             "name_complex": "Al-Qadr",
-            "name_arabic": "القدر",
+            "name_arabic": "الْقَدْر",
             "verses_count": 5,
             "pages": [
                 598,
@@ -1753,7 +1753,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Bayyinah",
             "name_complex": "Al-Bayyinah",
-            "name_arabic": "البينة",
+            "name_arabic": "الْبَيِّنَة",
             "verses_count": 8,
             "pages": [
                 598,
@@ -1771,7 +1771,7 @@
             "bismillah_pre": true,
             "name_simple": "Az-Zalzalah",
             "name_complex": "Az-Zalzalah",
-            "name_arabic": "الزلزلة",
+            "name_arabic": "الزَّلْزَلَة",
             "verses_count": 8,
             "pages": [
                 599,
@@ -1789,7 +1789,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-'Adiyat",
             "name_complex": "Al-`Ādiyāt",
-            "name_arabic": "العاديات",
+            "name_arabic": "الْعَادِيَات",
             "verses_count": 11,
             "pages": [
                 599,
@@ -1807,7 +1807,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Qari'ah",
             "name_complex": "Al-Qāri`ah",
-            "name_arabic": "القارعة",
+            "name_arabic": "الْقَارِعَة",
             "verses_count": 11,
             "pages": [
                 600,
@@ -1825,7 +1825,7 @@
             "bismillah_pre": true,
             "name_simple": "At-Takathur",
             "name_complex": "At-Takāthur",
-            "name_arabic": "التكاثر",
+            "name_arabic": "التَّكَاثُر",
             "verses_count": 8,
             "pages": [
                 600,
@@ -1843,7 +1843,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-'Asr",
             "name_complex": "Al-`Aşr",
-            "name_arabic": "العصر",
+            "name_arabic": "الْعَصْر",
             "verses_count": 3,
             "pages": [
                 601,
@@ -1861,7 +1861,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Humazah",
             "name_complex": "Al-Humazah",
-            "name_arabic": "الهمزة",
+            "name_arabic": "الْهُمَزَة",
             "verses_count": 9,
             "pages": [
                 601,
@@ -1879,7 +1879,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Fil",
             "name_complex": "Al-Fīl",
-            "name_arabic": "الفيل",
+            "name_arabic": "الْفِيل",
             "verses_count": 5,
             "pages": [
                 601,
@@ -1897,7 +1897,7 @@
             "bismillah_pre": true,
             "name_simple": "Quraysh",
             "name_complex": "Quraysh",
-            "name_arabic": "قريش",
+            "name_arabic": "قُرَيْش",
             "verses_count": 4,
             "pages": [
                 602,
@@ -1915,7 +1915,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ma'un",
             "name_complex": "Al-Mā`ūn",
-            "name_arabic": "الماعون",
+            "name_arabic": "الْمَاعُون",
             "verses_count": 7,
             "pages": [
                 602,
@@ -1933,7 +1933,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Kawthar",
             "name_complex": "Al-Kawthar",
-            "name_arabic": "الكوثر",
+            "name_arabic": "الْكَوْثَر",
             "verses_count": 3,
             "pages": [
                 602,
@@ -1951,7 +1951,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Kafirun",
             "name_complex": "Al-Kāfirūn",
-            "name_arabic": "الكافرون",
+            "name_arabic": "الْكَافِرُون",
             "verses_count": 6,
             "pages": [
                 603,
@@ -1969,7 +1969,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nasr",
             "name_complex": "An-Naşr",
-            "name_arabic": "النصر",
+            "name_arabic": "النَّصْر",
             "verses_count": 3,
             "pages": [
                 603,
@@ -1987,7 +1987,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Masad",
             "name_complex": "Al-Masad",
-            "name_arabic": "المسد",
+            "name_arabic": "الْمَسَد",
             "verses_count": 5,
             "pages": [
                 603,
@@ -2005,7 +2005,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Ikhlas",
             "name_complex": "Al-'Ikhlāş",
-            "name_arabic": "الإخلاص",
+            "name_arabic": "الْإِخْلَاص",
             "verses_count": 4,
             "pages": [
                 604,
@@ -2023,7 +2023,7 @@
             "bismillah_pre": true,
             "name_simple": "Al-Falaq",
             "name_complex": "Al-Falaq",
-            "name_arabic": "الفلق",
+            "name_arabic": "الْفَلَق",
             "verses_count": 5,
             "pages": [
                 604,
@@ -2041,7 +2041,7 @@
             "bismillah_pre": true,
             "name_simple": "An-Nas",
             "name_complex": "An-Nās",
-            "name_arabic": "الناس",
+            "name_arabic": "النَّاس",
             "verses_count": 6,
             "pages": [
                 604,

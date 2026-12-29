@@ -187,5 +187,15 @@
         }
     }
 
+    // Handle Android Hardware Back Button inside iframe
+    function handleBackButton() {
+        if (eventModal && eventModal.classList.contains('active')) {
+            window.closeModal('event-modal');
+            return true;
+        }
+        return false;
+    }
+    window.handleBackButton = handleBackButton;
+
     init();
 })();

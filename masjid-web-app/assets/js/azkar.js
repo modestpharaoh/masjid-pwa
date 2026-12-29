@@ -37,7 +37,7 @@
     const englishToggleIcon = englishToggleBtn.querySelector('i');
 
     const vibrationToggleBtn = document.getElementById('vibration-toggle');
-    const vibrationToggleIcon = vibrationToggleBtn?.querySelector('i');
+    const vibrationToggleIcon = vibrationToggleBtn ? vibrationToggleBtn.querySelector('i') : null;
 
     const fontSizeDecBtn = document.getElementById('font-size-dec');
     const fontSizeIncBtn = document.getElementById('font-size-inc');
@@ -62,9 +62,15 @@
     function applyFontSize() {
         const arabicRem = FONT_SIZES[currentFontSizeIndex].value;   // e.g. '1.7rem'
         const base = parseFloat(arabicRem);
-        if (zekrArabic) zekrArabic.style.fontSize = arabicRem;
-        if (zekrTranslit) zekrTranslit.style.fontSize = (base * TRANSLIT_SCALE).toFixed(2) + 'rem';
-        if (zekrEnglish) zekrEnglish.style.fontSize = (base * ENGLISH_SCALE).toFixed(2) + 'rem';
+        if (zekrArabic) {
+            zekrArabic.style.setProperty('--base-font-size', arabicRem);
+        }
+        if (zekrTranslit) {
+            zekrTranslit.style.setProperty('--translit-font-size', (base * TRANSLIT_SCALE).toFixed(2) + 'rem');
+        }
+        if (zekrEnglish) {
+            zekrEnglish.style.setProperty('--english-font-size', (base * ENGLISH_SCALE).toFixed(2) + 'rem');
+        }
         if (fontSizeLabel) fontSizeLabel.textContent = FONT_SIZES[currentFontSizeIndex].label;
         if (fontSizeDecBtn) fontSizeDecBtn.disabled = currentFontSizeIndex === 0;
         if (fontSizeIncBtn) fontSizeIncBtn.disabled = currentFontSizeIndex === FONT_SIZES.length - 1;
@@ -137,8 +143,10 @@
             azkarSearch.addEventListener('input', () => {
                 const query = azkarSearch.value.trim().toLowerCase();
                 document.querySelectorAll('#category-grid .category-card').forEach(card => {
-                    const text = (card.querySelector('.category-info h3')?.textContent || '').toLowerCase();
-                    const arabic = (card.querySelector('.category-arabic-title')?.textContent || '').toLowerCase();
+                    const h3El = card.querySelector('.category-info h3');
+                    const text = (h3El ? h3El.textContent || '' : '').toLowerCase();
+                    const arTitleEl = card.querySelector('.category-arabic-title');
+                    const arabic = (arTitleEl ? arTitleEl.textContent || '' : '').toLowerCase();
                     card.style.display = (!query || text.includes(query) || arabic.includes(query)) ? '' : 'none';
                 });
             });
@@ -430,6 +438,16 @@
             if (counterArea) counterArea.style.display = 'none';
         }
     }
+
+    // Handle Android Hardware Back Button inside iframe
+    function handleBackButton() {
+        if (detailView && detailView.classList.contains('active')) {
+            window.backToCategories();
+            return true;
+        }
+        return false;
+    }
+    window.handleBackButton = handleBackButton;
 
     // Initialize
     init();

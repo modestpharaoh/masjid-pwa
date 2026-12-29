@@ -1,0 +1,1364 @@
+/* ============================================================================
+ * Unified Timetable Stylesheet (Monthly Prayer Schedule & Ramadan Imsakia)
+ * Shared by prayer-times.html and ramadan.html
+ * Supports Light/Dark mode, EN (LTR) / AR (RTL), Smart TV, Mobile & Print
+ * ============================================================================ */
+
+html,
+body {
+    overflow: hidden !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: stretch !important;
+}
+
+#pt-sheet {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* ── Header subtitle (Hijri span) & Last updated timestamp ── */
+.pt-subtitle {
+    text-align: center;
+    font-size: clamp(0.82rem, 2.2vw, 0.96rem);
+    color: var(--text-secondary);
+    margin: 2px 0 6px;
+    font-weight: 500;
+}
+
+.pt-header-actions {
+    position: relative;
+}
+
+.pt-lang-icon-btn {
+    font-weight: 700;
+    font-size: 0.92rem;
+    font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+}
+
+.pt-header-buttons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Positioned out of flow so .page-header height matches all other pages */
+.pt-last-updated {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin: 2px 0 0;
+    font-size: 0.65rem;
+    line-height: 1.1;
+    color: var(--text-secondary);
+    opacity: 0.78;
+    white-space: nowrap;
+    text-align: right;
+    pointer-events: none;
+}
+
+#pt-refresh-btn.is-success {
+    color: #10b981;
+}
+
+#pt-refresh-btn.is-warning {
+    color: #f59e0b;
+}
+
+/* ── Top Toolbar (Mode toggle · Language · Today) ── */
+.pt-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+    padding: 0 8px;
+    flex-shrink: 0;
+}
+
+.pt-segmented {
+    display: inline-flex;
+    background: rgba(3, 99, 53, 0.08);
+    border: 1px solid rgba(3, 99, 53, 0.18);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.dark-mode .pt-segmented {
+    background: rgba(219, 141, 13, 0.1);
+    border-color: rgba(219, 141, 13, 0.28);
+}
+
+.pt-seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: "Outfit", sans-serif;
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.18s, color 0.18s;
+    white-space: nowrap;
+}
+
+.pt-seg-btn.active {
+    background: var(--primary-green);
+    color: #fff;
+}
+
+.dark-mode .pt-seg-btn.active {
+    background: var(--primary-gold);
+    color: #08100c;
+}
+
+.pt-tool-btn {
+    border: 1px solid rgba(3, 99, 53, 0.22);
+    background: rgba(3, 99, 53, 0.06);
+    color: var(--primary-green);
+    font-family: "Outfit", sans-serif;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background 0.18s, transform 0.1s;
+    white-space: nowrap;
+}
+
+.pt-tool-btn:hover {
+    background: rgba(3, 99, 53, 0.14);
+}
+
+.pt-tool-btn:active {
+    transform: scale(0.97);
+}
+
+.dark-mode .pt-tool-btn {
+    border-color: rgba(219, 141, 13, 0.35);
+    background: rgba(219, 141, 13, 0.08);
+    color: var(--primary-gold);
+}
+
+.dark-mode .pt-tool-btn:hover {
+    background: rgba(219, 141, 13, 0.18);
+}
+
+.pt-today-btn {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.38);
+    color: #047857;
+}
+
+.dark-mode .pt-today-btn {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+}
+
+/* ── Non-current-year / projected iqamah warning banner ── */
+.pt-warning-banner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 8px 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: rgba(219, 141, 13, 0.13);
+    border: 1px solid rgba(219, 141, 13, 0.38);
+    color: #8a5600;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.pt-warning-banner.visible {
+    display: flex;
+}
+
+.dark-mode .pt-warning-banner {
+    background: rgba(219, 141, 13, 0.16);
+    border-color: rgba(219, 141, 13, 0.45);
+    color: #f6c970;
+}
+
+/* ── Scrollable Table Area ── */
+.scroll-content {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    width: 100%;
+    padding: 0 0 8px 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.table-responsive {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    background: var(--bg-color);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.dark-mode .table-responsive {
+    background: rgba(6, 18, 14, 0.95);
+    border-color: rgba(219, 141, 13, 0.2);
+}
+
+.pt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.98rem;
+    text-align: center;
+}
+
+.pt-table th {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    background-color: var(--primary-green) !important;
+    color: #fff !important;
+    padding: 13px 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    font-size: 0.88rem;
+    border: none;
+    min-width: 82px;
+}
+
+.pt-table th small {
+    display: block;
+    font-size: 0.64rem;
+    opacity: 0.88;
+    font-weight: 500;
+    margin-top: 2px;
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.dark-mode .pt-table th {
+    background-color: var(--primary-gold) !important;
+    color: #08100c !important;
+}
+
+/* Sticky First Column (adapts to LTR / RTL) */
+.pt-table th:first-child,
+.pt-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background-color: var(--bg-color);
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+}
+
+#pt-sheet[dir="rtl"] .pt-table th:first-child,
+#pt-sheet[dir="rtl"] .pt-table td:first-child {
+    left: auto;
+    right: 0;
+    box-shadow: -2px 0 5px rgba(0, 0, 0, 0.05);
+}
+
+.pt-table th:first-child {
+    z-index: 15;
+    background-color: var(--primary-green) !important;
+}
+
+.dark-mode .pt-table td:first-child {
+    background-color: #08100c;
+}
+
+.dark-mode .pt-table th:first-child {
+    background-color: var(--primary-gold) !important;
+}
+
+.pt-table td {
+    padding: 10px 5px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    color: var(--text-primary);
+    font-size: 0.98rem;
+    vertical-align: middle;
+}
+
+.dark-mode .pt-table td {
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Western digits locked LTR for clean RTL alignment */
+.pt-time {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+}
+
+.pt-fast-ar {
+    direction: rtl;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.pt-iq {
+    font-size: 0.78em;
+    opacity: 0.78;
+}
+
+.pt-sub {
+    font-size: 0.72em;
+    opacity: 0.65;
+    margin-top: 1px;
+}
+
+/* Ramadan column highlights (col 3 = Fajr/Start Fast, col 7 = Maghrib/Iftar) */
+.pt-table.ramadan-mode th:nth-child(3) {
+    background-color: #047857 !important;
+    color: #fff !important;
+}
+
+.pt-table.ramadan-mode td:nth-child(3) {
+    background-color: rgba(16, 185, 129, 0.09);
+    font-weight: 700;
+}
+
+.dark-mode .pt-table.ramadan-mode td:nth-child(3) {
+    background-color: rgba(16, 185, 129, 0.16);
+}
+
+.pt-table.ramadan-mode th:nth-child(7) {
+    background-color: #c27803 !important;
+    color: #fff !important;
+}
+
+.pt-table.ramadan-mode td:nth-child(7) {
+    background-color: rgba(219, 141, 13, 0.1);
+    font-weight: 700;
+    color: #a16207;
+}
+
+.dark-mode .pt-table.ramadan-mode td:nth-child(7) {
+    background-color: rgba(219, 141, 13, 0.18);
+    color: #fcd34d;
+}
+
+.pt-table.ramadan-mode tr.last10-row {
+    background-color: rgba(219, 141, 13, 0.07);
+}
+
+.pt-table.ramadan-mode tr.last10-row td:first-child {
+    background-color: var(--bg-color);
+    background-image: linear-gradient(rgba(219, 141, 13, 0.1), rgba(219, 141, 13, 0.1));
+}
+
+.dark-mode .pt-table.ramadan-mode tr.last10-row td:first-child {
+    background-color: #08100c;
+    background-image: linear-gradient(rgba(219, 141, 13, 0.18), rgba(219, 141, 13, 0.18));
+}
+
+.pt-last10-star {
+    color: var(--primary-gold);
+    font-size: 0.78em;
+    margin-inline-start: 2px;
+}
+
+/* Row states */
+.pt-table tr.friday-row {
+    background-color: rgba(16, 185, 129, 0.07);
+}
+
+.pt-fri-pill {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(3, 99, 53, 0.12);
+    color: var(--primary-green);
+    font-weight: 700;
+    font-size: 0.9em;
+    line-height: 1.25;
+}
+
+.dark-mode .pt-fri-pill {
+    background: rgba(16, 185, 129, 0.22);
+    color: #6ee7b7;
+}
+
+.pt-table tr.hijri-first-row td {
+    border-top: 2px solid rgba(var(--primary-green-rgb), 0.35);
+}
+
+.pt-hijri-first {
+    font-weight: 700;
+    color: var(--primary-green);
+}
+
+.dark-mode .pt-hijri-first {
+    color: var(--primary-gold);
+}
+
+.pt-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+    margin-top: 3px;
+}
+
+.pt-badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.pt-badge-milestone {
+    background: rgba(219, 141, 13, 0.18);
+    color: #8a5600;
+    border: 1px solid rgba(219, 141, 13, 0.38);
+}
+
+.dark-mode .pt-badge-milestone {
+    background: rgba(219, 141, 13, 0.25);
+    color: #fde68a;
+}
+
+.pt-badge-dst {
+    background: rgba(37, 99, 235, 0.12);
+    color: #1d4ed8;
+    border: 1px solid rgba(37, 99, 235, 0.28);
+}
+
+.dark-mode .pt-badge-dst {
+    background: rgba(59, 130, 246, 0.24);
+    color: #93c5fd;
+}
+
+.pt-badge-eid {
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.pt-table tr.highlighted-row {
+    background-color: rgba(var(--primary-gold-rgb), 0.2) !important;
+    box-shadow: inset 0 0 0 1px rgba(var(--primary-gold-rgb), 0.3);
+}
+
+.dark-mode .pt-table tr.highlighted-row {
+    background-color: rgba(var(--primary-gold-rgb), 0.3) !important;
+}
+
+.pt-table tr.highlighted-row td:first-child {
+    background-color: var(--bg-color) !important;
+    background-image: linear-gradient(rgba(var(--primary-gold-rgb), 0.2), rgba(var(--primary-gold-rgb), 0.2)) !important;
+}
+
+.dark-mode .pt-table tr.highlighted-row td:first-child {
+    background-color: #08100c !important;
+    background-image: linear-gradient(rgba(var(--primary-gold-rgb), 0.3), rgba(var(--primary-gold-rgb), 0.3)) !important;
+}
+
+.pt-table tr.today-row {
+    background-color: var(--primary-gold) !important;
+    animation: glowPulse 2.5s ease-in-out infinite;
+    color: #fff !important;
+}
+
+.pt-table tr.today-row td,
+.pt-table tr.today-row .pt-fri-pill,
+.pt-table tr.today-row .pt-hijri-first,
+.pt-table tr.today-row .pt-last10-star {
+    color: #fff !important;
+    font-weight: 700;
+    background: transparent !important;
+    border-color: transparent !important;
+}
+
+.pt-table tr.today-row td:first-child {
+    background-color: var(--primary-gold) !important;
+    box-shadow: none;
+    border-top-left-radius: 10px;
+    border-bottom-left-radius: 10px;
+}
+
+.pt-table tr.today-row td:last-child {
+    border-top-right-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.pt-table tr.today-row .pt-badge {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.45);
+}
+
+.pt-today-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.28);
+    color: #fff;
+    margin-top: 2px;
+    text-transform: uppercase;
+}
+
+@keyframes glowPulse {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(219, 141, 13, 0.4), inset 0 0 0 2px var(--primary-gold);
+    }
+    50% {
+        box-shadow: 0 0 18px rgba(219, 141, 13, 0.7), inset 0 0 0 2px var(--primary-gold);
+    }
+}
+
+.schedule-change-row {
+    background-color: rgba(var(--primary-gold-rgb), 0.1) !important;
+    color: var(--primary-gold);
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.schedule-change-row td {
+    padding: 8px !important;
+    border-bottom: 2px solid rgba(var(--primary-gold-rgb), 0.2) !important;
+    text-align: center !important;
+}
+
+.pt-eid-note-row td {
+    background: rgba(16, 185, 129, 0.08);
+    color: #047857;
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 8px !important;
+}
+
+.pt-table.ramadan-mode tr.optional-day30-row {
+    background-color: rgba(16, 185, 129, 0.06);
+    opacity: 0.9;
+}
+
+.pt-table.ramadan-mode tr.optional-day30-row td {
+    border-top: 1.5px dashed rgba(16, 185, 129, 0.45);
+}
+
+.pt-table.ramadan-mode tr.optional-day30-row td:first-child {
+    background-color: var(--bg-color);
+    background-image: linear-gradient(rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.08));
+}
+
+.dark-mode .pt-table.ramadan-mode tr.optional-day30-row td:first-child {
+    background-color: #08100c;
+    background-image: linear-gradient(rgba(16, 185, 129, 0.14), rgba(16, 185, 129, 0.14));
+}
+
+.dark-mode .pt-eid-note-row td {
+    background: rgba(16, 185, 129, 0.14);
+    color: #6ee7b7;
+}
+
+/* ── Ramadan Feature Cards (optional on ramadan.html) ── */
+.ramadan-footer-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    text-align: start;
+    flex-shrink: 0;
+    overflow-y: auto;
+    max-height: 26vh;
+    padding: 0 8px 4px;
+}
+
+.ramadan-footer-info.hidden {
+    display: none !important;
+}
+
+.feature-card {
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(3, 99, 53, 0.08);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+}
+
+.feature-icon {
+    color: var(--primary-gold);
+    font-size: 22px;
+    flex-shrink: 0;
+}
+
+.feature-text h3 {
+    color: var(--primary-green);
+    margin: 0 0 6px 0;
+    font-size: 0.95rem;
+}
+
+.feature-text ul {
+    margin: 0;
+    padding-inline-start: 18px;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.dark-mode .feature-card {
+    background: rgba(6, 30, 20, 0.6);
+    border-color: rgba(var(--primary-gold-rgb), 0.3);
+}
+
+.dark-mode .feature-text h3 {
+    color: var(--primary-gold);
+}
+
+/* ── Bottom Controls & Navigation ── */
+.pt-bottom-controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 19;
+    background: var(--bg-color);
+    border-top: 1px solid rgba(var(--primary-green-rgb), 0.12);
+    padding: 8px 8px 6px;
+    flex-shrink: 0;
+}
+
+.dark-mode .pt-bottom-controls {
+    border-top-color: rgba(var(--primary-gold-rgb), 0.2);
+}
+
+.pt-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: nowrap;
+}
+
+.pt-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 14px;
+    border: 1px solid rgba(3, 99, 53, 0.22);
+    background: rgba(3, 99, 53, 0.06);
+    color: var(--primary-green);
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: "Outfit", sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: background 0.18s, transform 0.1s;
+    white-space: nowrap;
+}
+
+.pt-nav-btn:hover:not(:disabled) {
+    background: rgba(3, 99, 53, 0.14);
+}
+
+.pt-nav-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.dark-mode .pt-nav-btn {
+    border-color: rgba(219, 141, 13, 0.35);
+    background: rgba(219, 141, 13, 0.08);
+    color: var(--primary-gold);
+}
+
+/* Flip Prev/Next chevron icons in RTL so arrows point outward naturally */
+#pt-sheet[dir="rtl"] .pt-nav-btn i {
+    transform: scaleX(-1);
+}
+
+.pt-nav-selects {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.pt-select {
+    font-family: "Outfit", sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(3, 99, 53, 0.22);
+    background: var(--bg-color);
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.dark-mode .pt-select {
+    background: #0d1612;
+    border-color: rgba(219, 141, 13, 0.32);
+    color: var(--text-primary);
+}
+
+.pt-month-label {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    min-width: 140px;
+    text-align: center;
+}
+
+/* ── Export Controls ── */
+.pt-export-group {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pt-year-export-wrap {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 3px;
+    padding: 2px 5px;
+    border-radius: 8px;
+    border: 1px dashed rgba(3, 99, 53, 0.25);
+    background: rgba(3, 99, 53, 0.03);
+}
+
+.dark-mode .pt-year-export-wrap {
+    border-color: rgba(219, 141, 13, 0.35);
+    background: rgba(219, 141, 13, 0.05);
+}
+
+.pt-export-year-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.pt-export-year-select {
+    font-size: 0.74rem;
+    padding: 3px 4px;
+    font-weight: 700;
+}
+
+.btn-export {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+    background: #fff;
+    color: var(--text-primary);
+    white-space: nowrap;
+    line-height: 1.2;
+}
+
+.dark-mode .btn-export {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(219, 141, 13, 0.32);
+    color: var(--primary-gold);
+}
+
+.btn-export:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.btn-export i {
+    font-size: 0.92rem;
+}
+
+.btn-pdf {
+    color: #c62828;
+}
+
+.btn-csv {
+    color: #2e7d32;
+}
+
+.btn-print {
+    color: var(--primary-green);
+    border-color: rgba(3, 99, 53, 0.3);
+}
+
+.dark-mode .btn-pdf,
+.dark-mode .btn-csv,
+.dark-mode .btn-print {
+    color: var(--primary-gold);
+}
+
+.pt-year-chip {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(3, 99, 53, 0.22);
+    background: transparent;
+    color: var(--primary-green);
+    cursor: pointer;
+}
+
+.pt-year-chip.active {
+    background: var(--primary-green);
+    color: #fff;
+}
+
+.dark-mode .pt-year-chip {
+    border-color: rgba(219, 141, 13, 0.32);
+    color: var(--primary-gold);
+}
+
+.dark-mode .pt-year-chip.active {
+    background: var(--primary-gold);
+    color: #08100c;
+}
+
+.pt-ar-pdf-hint {
+    display: none;
+    text-align: center;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    margin-top: 4px;
+}
+
+.pt-ar-pdf-hint.visible {
+    display: block;
+}
+
+/* ── Footnote / Disclaimer ── */
+.pt-footnote {
+    text-align: center;
+    font-size: 0.73rem;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    opacity: 0.88;
+    padding: 0 12px;
+    line-height: 1.4;
+}
+
+/* ── Mobile Drawer Button & Overlay ── */
+@keyframes buttonGlowGreen {
+    0%, 100% {
+        box-shadow: 0 -2px 6px rgba(var(--primary-green-rgb), 0.2), 0 0 4px rgba(var(--primary-green-rgb), 0.1);
+    }
+    50% {
+        box-shadow: 0 -4px 14px rgba(var(--primary-green-rgb), 0.5), 0 0 8px rgba(var(--primary-green-rgb), 0.25);
+    }
+}
+
+@keyframes buttonGlowGold {
+    0%, 100% {
+        box-shadow: 0 -2px 6px rgba(var(--primary-gold-rgb), 0.2), 0 0 4px rgba(var(--primary-gold-rgb), 0.1);
+    }
+    50% {
+        box-shadow: 0 -4px 14px rgba(var(--primary-gold-rgb), 0.5), 0 0 8px rgba(var(--primary-gold-rgb), 0.25);
+    }
+}
+
+.pt-info-btn {
+    align-self: center;
+    flex-shrink: 0;
+    background-color: var(--bg-color);
+    color: var(--primary-green);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.25);
+    border-bottom: none;
+    padding: 6px 18px;
+    border-radius: 12px 12px 0 0;
+    z-index: 1005;
+    font-weight: 700;
+    font-size: 0.8rem;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    animation: buttonGlowGreen 2.5s infinite ease-in-out;
+}
+
+.dark-mode .pt-info-btn {
+    color: var(--primary-gold);
+    border-color: rgba(var(--primary-gold-rgb), 0.3);
+    animation: buttonGlowGold 2.5s infinite ease-in-out;
+}
+
+.pt-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.pt-overlay.active {
+    display: flex;
+    opacity: 1;
+}
+
+.pt-overlay-content {
+    background: var(--bg-color);
+    width: 100%;
+    max-width: 600px;
+    border-radius: 20px 20px 0 0;
+    padding: 18px 18px calc(72px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    max-height: 82vh;
+    overflow-y: auto;
+    transform: translateY(100%);
+    transition: transform 0.28s cubic-bezier(0.1, 0.76, 0.55, 0.94);
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.12);
+}
+
+.dark-mode .pt-overlay-content {
+    background: #0d1612;
+    border-color: rgba(var(--primary-gold-rgb), 0.25);
+}
+
+.pt-overlay.active .pt-overlay-content {
+    transform: translateY(0);
+}
+
+.pt-overlay-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    padding-bottom: 10px;
+}
+
+.dark-mode .pt-overlay-header {
+    border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+.pt-overlay-header h3 {
+    margin: 0;
+    color: var(--primary-green);
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.dark-mode .pt-overlay-header h3 {
+    color: var(--primary-gold);
+}
+
+.pt-overlay-close {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+}
+
+.pt-overlay-section {
+    margin-bottom: 14px;
+}
+
+.pt-overlay-section-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-secondary);
+    margin: 0 0 8px;
+}
+
+.pt-print-only {
+    display: none !important;
+}
+
+/* ── Small Screens ── */
+@media (max-width: 680px), (max-height: 680px) {
+    .page-title {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+        margin-bottom: 6px;
+    }
+
+    .pt-table {
+        font-size: 0.85rem;
+        min-width: 580px;
+    }
+
+    .pt-table th,
+    .pt-table td {
+        padding: 8px 3px;
+    }
+
+    .pt-nav-btn {
+        padding: 6px 10px;
+        font-size: 0.8rem;
+    }
+
+    .pt-select {
+        font-size: 0.82rem;
+        padding: 5px 6px;
+    }
+
+    .pt-month-label {
+        font-size: 0.9rem;
+        min-width: 110px;
+    }
+
+    .pt-bottom-controls {
+        padding: 5px 4px 4px !important;
+    }
+
+    .pt-bottom-controls .pt-export-group,
+    .pt-bottom-controls .pt-footnote,
+    .pt-bottom-controls .pt-ar-pdf-hint,
+    .ramadan-footer-info {
+        display: none !important;
+    }
+
+    .pt-nav {
+        margin-bottom: 2px !important;
+    }
+
+    .pt-info-btn {
+        display: inline-flex !important;
+    }
+}
+
+@media (max-width: 420px) {
+    .pt-table {
+        font-size: 0.8rem;
+        min-width: 540px;
+    }
+}
+
+/* ── Single-Page Print / PDF Styles (EN LTR & AR RTL) ── */
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 5mm;
+    }
+
+    .pt-last-updated {
+        display: none !important;
+    }
+
+    html,
+    body {
+        display: block !important;
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #111 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .page-container,
+    #pt-sheet,
+    .scroll-content,
+    .table-responsive {
+        display: block !important;
+        position: static !important;
+        overflow: visible !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        width: 100% !important;
+        max-width: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #fff !important;
+        transform: none !important;
+    }
+
+    .page-header,
+    .geometric-divider,
+    .pt-toolbar,
+    .pt-subtitle,
+    .pt-bottom-controls,
+    .pt-info-btn,
+    .pt-overlay,
+    .page-brand,
+    .ramadan-footer-info,
+    .pt-ar-pdf-hint {
+        display: none !important;
+    }
+
+    .pt-print-only {
+        display: block !important;
+    }
+
+    .pt-print-header {
+        display: flex !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1.5pt solid #036335;
+        padding-bottom: 4px;
+        margin-bottom: 4px;
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .pt-print-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .pt-print-logo {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .pt-print-masjid {
+        font-size: 11.5pt;
+        font-weight: 700;
+        color: #036335;
+        line-height: 1.15;
+        margin: 0;
+    }
+
+    .pt-print-site {
+        font-size: 7pt;
+        color: #555;
+        margin: 1px 0 0;
+    }
+
+    .pt-print-title-block {
+        text-align: end;
+        flex-shrink: 0;
+    }
+
+    .pt-print-title {
+        font-size: 10.5pt;
+        font-weight: 700;
+        color: #111;
+        margin: 0;
+        line-height: 1.15;
+    }
+
+    .pt-print-sub {
+        font-size: 7.2pt;
+        color: #444;
+        margin: 1px 0 0;
+    }
+
+    .pt-print-meta {
+        font-size: 6.5pt;
+        color: #666;
+        margin-top: 1px;
+    }
+
+    .pt-warning-banner {
+        display: none !important;
+    }
+
+    .pt-warning-banner.visible {
+        display: block !important;
+        margin: 0 0 3px !important;
+        padding: 2px 6px !important;
+        font-size: 6.4pt !important;
+        line-height: 1.2 !important;
+        background: #fff8e6 !important;
+        border: 0.75pt solid #d49617 !important;
+        color: #7c4a00 !important;
+        border-radius: 3px !important;
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .pt-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: auto !important;
+        border-collapse: collapse !important;
+        font-size: 6.8pt !important;
+        line-height: 1.08 !important;
+        page-break-inside: auto !important;
+        break-inside: auto !important;
+    }
+
+    .pt-table thead {
+        display: table-header-group !important;
+    }
+
+    .pt-table tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .pt-table th,
+    .pt-table td {
+        position: static !important;
+        box-shadow: none !important;
+        padding: 1.6px 2.5px !important;
+        font-size: 6.8pt !important;
+        line-height: 1.08 !important;
+        border: 0.5pt solid #d0d0d0 !important;
+        color: #111 !important;
+        min-width: 0 !important;
+    }
+
+    .pt-table th {
+        background-color: #036335 !important;
+        color: #fff !important;
+        font-size: 6.8pt !important;
+        padding: 3px 2px !important;
+    }
+
+    .pt-table th small {
+        font-size: 5.5pt !important;
+        margin-top: 0 !important;
+    }
+
+    .pt-iq {
+        font-size: 5.7pt !important;
+        line-height: 1.05 !important;
+        opacity: 0.82 !important;
+    }
+
+    .pt-sub {
+        font-size: 5.4pt !important;
+        line-height: 1.05 !important;
+        margin-top: 0 !important;
+    }
+
+    .pt-table.ramadan-mode th:nth-child(3) {
+        background-color: #047857 !important;
+    }
+
+    .pt-table.ramadan-mode th:nth-child(7) {
+        background-color: #c27803 !important;
+    }
+
+    .pt-table tr.today-row {
+        animation: none !important;
+        box-shadow: none !important;
+        background-color: #fff3cd !important;
+    }
+
+    .pt-table tr.today-row td,
+    .pt-table tr.today-row .pt-fri-pill,
+    .pt-table tr.today-row .pt-hijri-first,
+    .pt-table tr.today-row .pt-last10-star {
+        color: #111 !important;
+    }
+
+    .pt-today-tag {
+        display: none !important;
+    }
+
+    .pt-fri-pill {
+        padding: 0 4px !important;
+        font-size: 6.6pt !important;
+    }
+
+    .pt-table tr.friday-row {
+        background-color: #eef7f1 !important;
+    }
+
+    .pt-table.ramadan-mode tr.optional-day30-row {
+        background-color: #eef7f1 !important;
+    }
+
+    .pt-table.ramadan-mode tr.optional-day30-row td {
+        border-top: 1pt dashed #047857 !important;
+    }
+
+    .pt-table tr.highlighted-row {
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    .pt-badges {
+        gap: 2px !important;
+        margin-top: 1px !important;
+    }
+
+    .pt-badge {
+        font-size: 5.3pt !important;
+        padding: 0 3px !important;
+        line-height: 1.15 !important;
+    }
+
+    .schedule-change-row td {
+        padding: 2px 4px !important;
+        font-size: 6pt !important;
+    }
+
+    .pt-eid-note-row td {
+        padding: 2.5px 4px !important;
+        font-size: 6.2pt !important;
+    }
+
+    .pt-print-footnote {
+        margin-top: 3px;
+        font-size: 6.2pt;
+        color: #444;
+        text-align: center;
+        line-height: 1.25;
+        break-before: avoid;
+        page-break-before: avoid;
+    }
+}

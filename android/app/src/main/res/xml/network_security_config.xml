@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- Allow cleartext for these specific radio domains -->
+        <domain includeSubdomains="true">radiojar.com</domain>
+        <domain includeSubdomains="true">mp3islam.com</domain>
+        <domain includeSubdomains="true">qurango.net</domain>
+    </domain-config>
+    <!-- Keep the default secure policy for everything else -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

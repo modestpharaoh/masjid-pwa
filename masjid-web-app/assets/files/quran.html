@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta charset="UTF-8">
     <script src="../js/theme-init.js"></script>
+    <script src="../js/config.js"></script>
     <script src="../../version.js"></script>
     <title>Quran Reader</title>
     <link rel="stylesheet" href="../css/materialdesignicons.min.css">
@@ -480,219 +481,371 @@
             color: var(--text-secondary);
         }
 
-        /* Fixed Audio Player inside Reader */
-        .quran-audio-player {
-            position: relative;
-            bottom: 0px;
-            left: 0;
-            width: 100%;
-            background: var(--card-bg);
-            border: 1px solid rgba(var(--primary-green-rgb), 0.2);
-            border-radius: 100px;
-            padding: 10px 20px;
-            display: none;
-            /* Hidden by default */
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.05);
-            z-index: 2100;
-            backdrop-filter: blur(10px);
-            box-sizing: border-box;
-            flex-shrink: 0;
-            margin: 5px 0 10px 0;
+        /* Listen button active state in reader header */
+        #reader-listen-btn.playing {
+            color: var(--primary-green);
+            background: rgba(var(--primary-green-rgb), 0.14);
         }
 
-        .quran-audio-player.active {
-            display: flex;
+        .quran-lang-btn {
+            font-weight: 700;
+            font-size: 0.92rem;
+            font-family: 'Inter', 'Amiri Quran', sans-serif;
         }
 
-        .audio-controls {
-            display: flex;
-            align-items: center;
+        /* Compact Reader Header for small mobiles */
+        .reader-header {
             gap: 8px;
+            padding-bottom: 8px !important;
+            border-bottom: none !important;
         }
 
-        .audio-btn {
-            background: none;
-            border: none;
-            color: var(--text-primary);
-            font-size: 1.5rem;
-            cursor: pointer;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            display: flex;
+        /* Polished Glass Pill Back Button */
+        .reader-header .back-btn {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            background: rgba(128, 128, 128, 0.1);
-            transition: all 0.2s;
+            gap: 5px;
+            padding: 6px 12px 6px 8px;
+            border-radius: 999px;
+            background: rgba(var(--primary-green-rgb), 0.09);
+            border: 1px solid rgba(var(--primary-green-rgb), 0.24);
+            color: var(--primary-green);
+            font-size: 0.85rem;
+            font-weight: 700;
+            line-height: 1;
+            box-shadow: 0 2px 8px rgba(var(--primary-green-rgb), 0.08);
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
         }
 
-        .audio-btn.active {
+        .reader-header .back-btn i {
+            font-size: 1.15rem;
+        }
+
+        .reader-header .back-btn[dir="rtl"] {
+            padding: 6px 8px 6px 12px;
+        }
+
+        .reader-header .back-btn:hover {
+            background: rgba(var(--primary-green-rgb), 0.16);
+            border-color: rgba(var(--primary-green-rgb), 0.42);
+            box-shadow: 0 4px 12px rgba(var(--primary-green-rgb), 0.14);
+        }
+
+        .reader-header .back-btn:active {
+            transform: scale(0.96);
+        }
+
+        .dark-mode .reader-header .back-btn {
+            background: rgba(var(--primary-gold-rgb), 0.12);
+            border-color: rgba(var(--primary-gold-rgb), 0.34);
             color: var(--primary-gold);
-            background: rgba(var(--primary-gold-rgb), 0.1);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
         }
 
-        .audio-btn.play-main {
-            background: var(--primary-green);
-            color: white;
-            box-shadow: 0 4px 10px rgba(var(--primary-green-rgb), 0.3);
+        .dark-mode .reader-header .back-btn:hover {
+            background: rgba(var(--primary-gold-rgb), 0.2);
+            border-color: rgba(var(--primary-gold-rgb), 0.55);
         }
 
-        /* ── Two-row now-playing layout ── */
-        .now-playing-info-container {
-            width: 100%;
-            flex-direction: column !important;
-            align-items: stretch !important;
-            gap: 4px;
-        }
-
-        .npi-row-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-        }
-
-        .npi-row-top-left {
-            display: flex;
-            align-items: center;
-            gap: 0;
-            min-width: 0;
-            flex-wrap: wrap;
-        }
-
-        .npi-row-top-right {
-            display: flex;
-            align-items: center;
-            gap: 0;
-            margin-left: auto;
+        .reader-header .header-actions {
             flex-shrink: 0;
-        }
-
-        .npi-row-bottom {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-            padding: 0 2px;
-            margin-top: 4px;
-        }
-
-        .npi-row-bottom-left,
-        .npi-row-bottom-right {
-            min-width: 0;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .npi-row-bottom-right {
-            margin-left: auto;
-            text-align: right;
-        }
-
-        .now-playing-info {
-            font-size: 0.82rem;
-            color: var(--text-primary);
-            font-weight: 700;
-            flex-shrink: 0;
-        }
-
-        #current-reciter-name {
-            font-size: 0.78rem;
-            color: var(--text-secondary);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .playback-speed {
-            font-size: 0.75rem;
-            background: rgba(128, 128, 128, 0.1);
-            color: var(--text-primary);
-            padding: 2px 7px;
-            border-radius: 12px;
-            cursor: pointer;
-            font-weight: 700;
-            margin-left: 6px;
-            user-select: none;
-            transition: all 0.2s;
-            border: 1px solid rgba(128, 128, 128, 0.2);
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        /* Reciter toggle sits on the left — no left margin */
-        #reciter-toggle {
-            margin-left: 0 !important;
-        }
-
-        /* Slightly smaller control icons in top-right container */
-        .npi-row-top-right .audio-controls {
             gap: 6px;
         }
 
-        .npi-row-top-right .audio-btn {
+        /* Illuminated Islamic Geometric Surah Title Banner */
+        .surah-banner {
+            position: relative;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 48px;
+            margin: 2px 4px 8px;
+            padding: 7px 10px;
+            border-radius: 16px;
+            border: 1.5px solid rgba(var(--primary-gold-rgb), 0.48);
+            box-shadow:
+                inset 0 0 0 3px rgba(var(--primary-green-rgb), 0.06),
+                inset 0 0 0 4px rgba(var(--primary-gold-rgb), 0.18),
+                0 4px 14px rgba(var(--primary-green-rgb), 0.08);
+            background-color: rgba(var(--card-bg-rgb), 0.92);
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(var(--primary-gold-rgb), 0.11), transparent 72%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23db8d0d' stroke-opacity='0.14' stroke-width='0.9'%3E%3Cpolygon points='24,4 29.8,18.2 44,24 29.8,29.8 24,44 18.2,29.8 4,24 18.2,18.2'/%3E%3Crect x='13' y='13' width='22' height='22' transform='rotate(45 24 24)'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3C/g%3E%3C/svg%3E");
+            background-position: center center, center center;
+            background-size: 100% 100%, 42px 42px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .dark-mode .surah-banner {
+            background-color: rgba(8, 30, 21, 0.92);
+            border-color: rgba(var(--primary-gold-rgb), 0.52);
+            box-shadow:
+                inset 0 0 0 3px rgba(0, 0, 0, 0.25),
+                inset 0 0 0 4px rgba(var(--primary-gold-rgb), 0.22),
+                0 6px 18px rgba(0, 0, 0, 0.35);
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(var(--primary-gold-rgb), 0.15), transparent 72%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%23f59e0b' stroke-opacity='0.16' stroke-width='0.9'%3E%3Cpolygon points='24,4 29.8,18.2 44,24 29.8,29.8 24,44 18.2,29.8 4,24 18.2,18.2'/%3E%3Crect x='13' y='13' width='22' height='22' transform='rotate(45 24 24)'/%3E%3Ccircle cx='24' cy='24' r='4'/%3E%3C/g%3E%3C/svg%3E");
+            background-position: center center, center center;
+            background-size: 100% 100%, 42px 42px;
+        }
+
+        .surah-nav-btn {
             width: 34px;
             height: 34px;
-            font-size: 1.28rem;
-        }
-
-        .npi-row-top-right .audio-btn.play-main {
-            box-shadow: 0 3px 8px rgba(var(--primary-green-rgb), 0.28);
-        }
-
-        .playback-speed:hover {
-            background: rgba(var(--primary-green-rgb), 0.1);
+            min-width: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(var(--primary-gold-rgb), 0.42);
+            background: rgba(var(--card-bg-rgb), 0.85);
             color: var(--primary-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
         }
 
-        .speed-menu {
-            position: absolute !important;
-            bottom: 110% !important;
-            background: rgba(255, 255, 255, 0.92) !important;
-            backdrop-filter: blur(8px) !important;
-            -webkit-backdrop-filter: blur(8px) !important;
-            border: 2px solid var(--primary-green) !important;
-            border-radius: 12px !important;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3) !important;
-            padding: 8px !important;
+        .surah-nav-btn:hover:not(:disabled) {
+            background: var(--primary-green);
+            border-color: var(--primary-green);
+            color: #ffffff;
+        }
+
+        .surah-nav-btn:active:not(:disabled) {
+            transform: scale(0.93);
+        }
+
+        .surah-nav-btn:disabled {
+            opacity: 0.3;
+            cursor: default;
+            box-shadow: none;
+        }
+
+        .dark-mode .surah-nav-btn {
+            background: rgba(12, 42, 29, 0.9);
+            color: var(--primary-gold);
+            border-color: rgba(var(--primary-gold-rgb), 0.45);
+        }
+
+        .dark-mode .surah-nav-btn:hover:not(:disabled) {
+            background: var(--primary-gold);
+            border-color: var(--primary-gold);
+            color: #062115;
+        }
+
+        .surah-banner[dir="rtl"] .surah-nav-btn i {
+            transform: scaleX(-1);
+        }
+
+        .surah-banner-center {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 2px;
+        }
+
+        .surah-title-line {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        .surah-num-medallion {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--primary-green);
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='12' width='40' height='40' rx='3' fill='%23db8d0d' fill-opacity='0.14' stroke='%23db8d0d' stroke-width='2.6'/%3E%3Crect x='12' y='12' width='40' height='40' rx='3' fill='%23db8d0d' fill-opacity='0.10' stroke='%23db8d0d' stroke-width='2.6' transform='rotate(45 32 32)'/%3E%3C/svg%3E") no-repeat center;
+            background-size: contain;
+            flex-shrink: 0;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .dark-mode .surah-num-medallion {
+            color: #fde68a;
+        }
+
+        .surah-banner .current-surah-title {
+            font-size: clamp(1rem, 3.8vw, 1.25rem);
+            font-weight: 700;
+            color: var(--primary-green);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+            line-height: 1.2;
+        }
+
+        .surah-banner[dir="rtl"] .current-surah-title {
+            font-family: 'IBM Plex Sans Arabic', 'Inter', sans-serif;
+            font-size: clamp(1rem, 3.9vw, 1.28rem);
+            font-weight: 700;
+            line-height: 1.35;
+            padding: 0;
+        }
+
+        .dark-mode .surah-banner .current-surah-title {
+            color: #ecfdf5;
+        }
+
+        .surah-banner-meta {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(var(--primary-green-rgb), 0.08);
+            border: 1px solid rgba(var(--primary-gold-rgb), 0.24);
+            line-height: 1.3;
+        }
+
+        .dark-mode .surah-banner-meta {
+            background: rgba(var(--primary-gold-rgb), 0.14);
+            border-color: rgba(var(--primary-gold-rgb), 0.3);
+            color: #d1fae5;
+        }
+
+        @media (max-width: 390px) {
+            .surah-banner {
+                padding: 6px 7px;
+                gap: 5px;
+            }
+            .surah-title-line {
+                gap: 6px;
+            }
+            .surah-nav-btn {
+                width: 30px;
+                height: 30px;
+                min-width: 30px;
+                font-size: 1.2rem;
+            }
+            .surah-banner-meta {
+                font-size: 0.65rem;
+                padding: 1px 6px;
+            }
+        }
+
+        @media (max-height: 520px) {
+            .surah-banner {
+                min-height: 42px;
+                padding: 5px 8px;
+                margin-bottom: 4px;
+            }
+        }
+
+        .reader-more-wrap {
+            position: relative;
+        }
+
+        .reader-more-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 196px;
+            background: var(--card-bg);
+            border: 1px solid rgba(var(--primary-green-rgb), 0.22);
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+            padding: 6px;
             display: none;
             flex-direction: column;
-            z-index: 9999 !important;
-            min-width: 120px !important;
-            animation: slideUpFade 0.2s ease;
+            gap: 2px;
+            z-index: 2400;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
         }
 
-        #speed-menu {
-            left: 20px !important;
+        .reader-more-menu.open {
+            display: flex;
         }
 
-        #repeat-menu {
-            left: 100px !important;
+        .reader-menu-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: start;
+            transition: background 0.15s ease, color 0.15s ease;
         }
 
-        #reciter-menu {
-            left: 0 !important;
-            min-width: 220px !important;
-            max-height: 260px;
-            overflow-y: auto;
+        .reader-menu-item:hover,
+        .reader-menu-item:focus-visible {
+            background: rgba(var(--primary-green-rgb), 0.12);
+            color: var(--primary-green);
+            outline: none;
         }
 
-        .dark-mode .speed-menu {
-            background: rgba(15, 25, 20, 0.90) !important;
-            border-color: var(--primary-gold) !important;
+        .reader-menu-item i {
+            font-size: 1.15rem;
+            color: var(--primary-green);
+            flex-shrink: 0;
         }
 
-        #range-toggle-btn.active {
-            background: rgba(var(--primary-green-rgb), 0.15) !important;
-            border-color: var(--primary-green) !important;
-            color: var(--primary-green) !important;
-            box-shadow: 0 0 8px rgba(var(--primary-green-rgb), 0.3);
+        /* RTL support for Surah List, Search, Juz, Bookmarks & Storage */
+        #list-view[dir="rtl"] .search-container i {
+            left: auto;
+            right: 15px;
+        }
+
+        #list-view[dir="rtl"] .search-input {
+            padding: 12px 45px 12px 15px;
+        }
+
+        #list-view[dir="rtl"] .surah-name-ar-primary {
+            font-family: 'Amiri Quran', serif;
+            color: var(--text-primary);
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        #list-view[dir="rtl"] .surah-verses {
+            justify-content: flex-start;
+        }
+
+        #list-view[dir="rtl"] .section-chevron {
+            margin-left: 0;
+            margin-right: auto;
+        }
+
+        #reader-tajweed-guide[dir="rtl"] .tajweed-title {
+            justify-content: flex-start;
+            text-align: right;
+        }
+
+        #reader-tajweed-guide[dir="rtl"] .tajweed-desc,
+        #reader-tajweed-guide[dir="rtl"] .tajweed-example-label {
+            text-align: right;
         }
 
         .range-inputs-container {
@@ -957,14 +1110,14 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin: 10px 0;
+            margin: clamp(4px, 1vh, 10px) 0;
             width: 100% !important;
             flex-shrink: 0;
-            padding: 10px 15px;
+            padding: clamp(6px, 1vh, 10px) clamp(8px, 2vw, 15px);
             background: rgba(var(--primary-green-rgb), 0.05);
-            border-radius: 12px;
+            border-radius: clamp(8px, 1.5vw, 12px);
             box-sizing: border-box;
-            gap: 10px;
+            gap: clamp(4px, 1.2vw, 10px);
         }
 
         .pag-meta-col {
@@ -987,7 +1140,7 @@
         }
 
         .pag-meta-item {
-            font-size: 0.7rem;
+            font-size: clamp(0.6rem, 1.5vw, 0.7rem);
             font-weight: 700;
             text-transform: none;
             letter-spacing: 0.1px;
@@ -1009,21 +1162,21 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            gap: 8px;
+            gap: clamp(4px, 1vw, 8px);
             /* Slightly reduced gap */
             flex: 0 0 auto;
         }
 
         .page-info {
-            font-size: 0.85rem;
+            font-size: clamp(0.75rem, min(1.1vh, 1.8vw), 0.85rem);
             font-weight: 700;
             color: var(--text-primary);
             text-align: center;
             white-space: nowrap;
-            padding: 4px 12px;
+            padding: 4px clamp(8px, 1.5vw, 12px);
             border-radius: 12px;
             background: rgba(var(--primary-gold-rgb), 0.08);
-            min-width: 55px;
+            min-width: clamp(45px, 7vw, 55px);
             /* Enough for 3 digits + padding */
             display: inline-flex;
             justify-content: center;
@@ -1034,7 +1187,7 @@
             background: rgba(var(--primary-green-rgb), 0.1);
             color: var(--primary-green);
             border: none;
-            padding: 7px 12px;
+            padding: clamp(6px, 0.9vh, 7px) clamp(10px, 1.8vw, 12px);
             /* Slightly more compact */
             border-radius: 18px;
             font-weight: 600;
@@ -1043,7 +1196,7 @@
             align-items: center;
             gap: 5px;
             transition: all 0.2s;
-            font-size: 0.82rem;
+            font-size: clamp(0.78rem, min(1.2vh, 2vw), 0.82rem);
             white-space: nowrap;
         }
 
@@ -1620,23 +1773,25 @@
         /* ── List-View Tabs ─────────────────────────────── */
         .list-tabs {
             display: flex;
-            gap: 6px;
-            margin-bottom: 18px;
+            gap: clamp(4px, 1vw, 6px);
+            margin-bottom: clamp(10px, 2.5vh, 18px);
             background: rgba(var(--primary-green-rgb), 0.07);
             border-radius: 14px;
-            padding: 5px;
+            padding: clamp(4px, 0.8vh, 5px);
             flex-shrink: 0;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .list-tab-btn {
-            flex: 1;
-            padding: 9px 4px;
+            flex: 1 0 auto;
+            padding: clamp(6px, 1vh, 9px) clamp(8px, 1.5vw, 12px);
             border: none;
             border-radius: 10px;
             background: transparent;
             color: var(--text-secondary);
             font-family: 'Outfit', 'Inter', sans-serif;
-            font-size: 0.78rem;
+            font-size: clamp(0.7rem, min(1.2vh, 1.8vw), 0.78rem);
             font-weight: 700;
             cursor: pointer;
             transition: all 0.25s;
@@ -2523,6 +2678,50 @@
             letter-spacing: 0.03em;
             opacity: 0.9;
         }
+
+        /* ── Mobile & Small Height Screen Optimizations ── */
+        @media (max-width: 376px),
+        (max-height: 680px) {
+            .npi-row-top {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+            }
+
+            .npi-row-top-left {
+                flex: 1 1 100% !important;
+                justify-content: center !important;
+                margin: 0 !important;
+                gap: 3px !important;
+            }
+
+            .npi-row-top-right {
+                flex: 1 1 100% !important;
+                justify-content: center !important;
+                margin: 0 !important;
+            }
+        }
+
+        /* Android TV focus styles for Quran page interactive elements */
+        .surah-card:focus,
+        .juz-header:focus,
+        .hizb-header:focus,
+        .quarter-row:focus,
+        .bookmark-card:focus,
+        .storage-section-header:focus,
+        .group-header:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+            border-color: rgba(var(--primary-gold-rgb), 0.8) !important;
+            outline: 2px solid var(--primary-gold) !important;
+            outline-offset: -2px !important;
+            background-color: rgba(var(--primary-green-rgb), 0.05) !important;
+        }
+
+        .verse-container:focus {
+            background-color: rgba(var(--primary-green-rgb), 0.06) !important;
+            outline: 2px solid var(--primary-gold) !important;
+            outline-offset: -2px !important;
+        }
     </style>
 </head>
 
@@ -2530,10 +2729,11 @@
     <div class="page-container">
 
         <!-- View 1: Surah List -->
-        <div id="list-view" class="view-container active">
-            <div class="page-header">
-                <h1 class="page-title"><i class="mdi mdi-book-open-page-variant"></i> Quran</h1>
+        <div id="list-view" class="view-container active" dir="ltr">
+            <div class="page-header" dir="ltr">
+                <h1 class="page-title"><i class="mdi mdi-book-open-page-variant"></i> <span id="quran-page-title-text">Quran</span></h1>
                 <div class="header-actions">
+                    <button type="button" class="btn-icon quran-lang-btn" id="quran-lang-btn" title="Switch to Arabic" aria-label="Switch to Arabic">ع</button>
                     <button class="btn-icon" id="theme-toggle-btn" title="Toggle Theme">
                         <i class="mdi mdi-weather-night"></i>
                     </button>
@@ -2551,18 +2751,18 @@
             <div class="list-tabs" role="tablist">
                 <button class="list-tab-btn active" id="tab-surahs" role="tab" aria-selected="true"
                     aria-controls="panel-surahs">
-                    <i class="mdi mdi-book-open-variant"></i> SURAHS
+                    <i class="mdi mdi-book-open-variant"></i> <span id="lbl-tab-surahs">SURAHS</span>
                 </button>
                 <button class="list-tab-btn" id="tab-juz" role="tab" aria-selected="false" aria-controls="panel-juz">
-                    <i class="mdi mdi-layers-outline"></i> JUZ
+                    <i class="mdi mdi-layers-outline"></i> <span id="lbl-tab-juz">JUZ</span>
                 </button>
                 <button class="list-tab-btn" id="tab-bookmarks" role="tab" aria-selected="false"
                     aria-controls="panel-bookmarks">
-                    <i class="mdi mdi-bookmark-outline"></i> BOOKMARKS
+                    <i class="mdi mdi-bookmark-outline"></i> <span id="lbl-tab-bookmarks">BOOKMARKS</span>
                 </button>
                 <button class="list-tab-btn" id="tab-storage" role="tab" aria-selected="false"
                     aria-controls="panel-storage">
-                    <i class="mdi mdi-database-outline"></i> STORAGE
+                    <i class="mdi mdi-database-outline"></i> <span id="lbl-tab-storage">STORAGE</span>
                 </button>
             </div>
 
@@ -2598,17 +2798,17 @@
                     <div class="storage-header-card">
                         <div class="storage-info-main">
                             <i class="mdi mdi-information-outline"></i>
-                            <span>Manage offline content. Downloaded items are kept in your browser cache.</span>
+                            <span id="storage-info-text">Manage offline content. Downloaded items are kept in your browser cache.</span>
                         </div>
                         <div class="storage-stats-container">
                             <div class="storage-stats">
                                 <div class="stat-item">
-                                    <span class="stat-label">Total Cache</span>
+                                    <span class="stat-label" id="storage-total-label">Total Cache</span>
                                     <span class="stat-value" id="storage-total-size">...</span>
                                 </div>
                             </div>
                             <button class="clear-all-cache-btn" id="storage-clear-all" title="Clear All Quran Cache">
-                                <i class="mdi mdi-trash-can-sweep"></i> Clear All
+                                <i class="mdi mdi-trash-can-sweep"></i> <span id="storage-clear-all-label">Clear All</span>
                             </button>
                         </div>
                     </div>
@@ -2617,7 +2817,7 @@
                     <div class="storage-section collapsed" id="storage-sec-text">
                         <div class="storage-section-header clickable">
                             <i class="mdi mdi-book-open-page-variant"></i>
-                            <h3>Quran Text</h3>
+                            <h3 id="storage-title-text">Quran Text</h3>
                             <i class="mdi mdi-chevron-down section-chevron"></i>
                         </div>
                         <div id="storage-text-list" class="section-content">
@@ -2629,7 +2829,7 @@
                     <div class="storage-section collapsed" id="storage-sec-recitations">
                         <div class="storage-section-header clickable">
                             <i class="mdi mdi-account-voice"></i>
-                            <h3>Recitations</h3>
+                            <h3 id="storage-title-recitations">Recitations</h3>
                             <i class="mdi mdi-chevron-down section-chevron"></i>
                         </div>
                         <div id="storage-reciters-list" class="storage-resources-list section-content">
@@ -2641,7 +2841,7 @@
                     <div class="storage-section collapsed" id="storage-sec-translations">
                         <div class="storage-section-header clickable">
                             <i class="mdi mdi-translate"></i>
-                            <h3>Translations</h3>
+                            <h3 id="storage-title-translations">Translations</h3>
                             <i class="mdi mdi-chevron-down section-chevron"></i>
                         </div>
                         <div id="storage-translations-list" class="storage-resources-list section-content">
@@ -2653,7 +2853,7 @@
                     <div class="storage-section collapsed" id="storage-sec-transliterations">
                         <div class="storage-section-header clickable">
                             <i class="mdi mdi-alphabetical"></i>
-                            <h3>Transliterations</h3>
+                            <h3 id="storage-title-transliterations">Transliterations</h3>
                             <i class="mdi mdi-chevron-down section-chevron"></i>
                         </div>
                         <div id="storage-transliterations-list" class="storage-resources-list section-content">
@@ -2665,7 +2865,7 @@
                     <div class="storage-section collapsed" id="storage-sec-tafsirs">
                         <div class="storage-section-header clickable">
                             <i class="mdi mdi-comment-text-outline"></i>
-                            <h3>Tafsirs</h3>
+                            <h3 id="storage-title-tafsirs">Tafsirs</h3>
                             <i class="mdi mdi-chevron-down section-chevron"></i>
                         </div>
                         <div id="storage-tafsirs-list" class="storage-resources-list section-content">
@@ -2679,25 +2879,60 @@
                 <i class="mdi mdi-information-outline"></i> Powered by <a href="https://quran.com"
                     target="_blank">Quran.com</a>
             </div>
+            <div class="page-brand"></div>
         </div>
 
         <!-- View 2: Reader View -->
         <div id="reader-view" class="view-container">
-            <div class="reader-header">
-                <button class="back-btn" id="back-to-list"><i class="mdi mdi-arrow-left"></i></button>
-                <div class="current-surah-title" id="current-surah-title">...</div>
+            <div class="reader-header" dir="ltr">
+                <button class="back-btn" id="back-to-list" title="Back to Surahs" aria-label="Back to Surahs">
+                    <i class="mdi mdi-arrow-left" id="back-to-list-icon"></i>
+                    <span id="back-to-list-label">Surahs</span>
+                </button>
                 <div class="header-actions">
+                    <button class="btn-icon" id="reader-listen-btn" title="Listen to Surah">
+                        <i class="mdi mdi-headphones"></i>
+                    </button>
                     <button class="btn-icon" id="reader-mode-toggle-btn" title="Toggle Reading Mode">
                         <i class="mdi mdi-view-list"></i>
                     </button>
-                    <button class="btn-icon" id="reader-settings-btn"
-                        style="width: 35px; height: 35px; font-size: 1rem;">
-                        <i class="mdi mdi-format-font"></i>
-                    </button>
-                    <button class="btn-icon theme-toggle-btn" id="reader-theme-toggle-btn" title="Toggle Theme">
-                        <i class="mdi mdi-weather-night"></i>
-                    </button>
+                    <div class="reader-more-wrap">
+                        <button type="button" class="btn-icon" id="reader-more-btn" title="Reader Options" aria-label="Reader Options" aria-expanded="false">
+                            <i class="mdi mdi-dots-vertical"></i>
+                        </button>
+                        <div class="reader-more-menu" id="reader-more-menu" role="menu" dir="ltr">
+                            <button type="button" class="reader-menu-item" id="reader-settings-btn" role="menuitem" title="Reading Settings">
+                                <i class="mdi mdi-format-font"></i>
+                                <span id="reader-settings-label">Reading Settings</span>
+                            </button>
+                            <button type="button" class="reader-menu-item" id="reader-lang-btn" role="menuitem" title="Switch to Arabic">
+                                <i class="mdi mdi-translate"></i>
+                                <span id="reader-lang-label">العربية</span>
+                            </button>
+                            <button type="button" class="reader-menu-item theme-toggle-btn" id="reader-theme-toggle-btn" role="menuitem" title="Toggle Theme">
+                                <i class="mdi mdi-weather-night"></i>
+                                <span id="reader-theme-label">Dark Mode</span>
+                            </button>
+                        </div>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Illuminated Islamic Geometric Surah Header Banner -->
+            <div class="surah-banner" id="surah-banner" dir="ltr">
+                <button type="button" class="surah-nav-btn" id="surah-prev-btn" title="Previous Surah" aria-label="Previous Surah">
+                    <i class="mdi mdi-chevron-left"></i>
+                </button>
+                <div class="surah-banner-center">
+                    <div class="surah-title-line">
+                        <span class="surah-num-medallion" id="current-surah-num">-</span>
+                        <div class="current-surah-title" id="current-surah-title">...</div>
+                        <span class="surah-banner-meta" id="current-surah-meta"></span>
+                    </div>
+                </div>
+                <button type="button" class="surah-nav-btn" id="surah-next-btn" title="Next Surah" aria-label="Next Surah">
+                    <i class="mdi mdi-chevron-right"></i>
+                </button>
             </div>
 
 
@@ -2745,13 +2980,13 @@
             <!-- Pagination Controls at bottom -->
             <div class="quran-pagination" id="quran-pagination" style="display: none; position: relative;">
                 <!-- Tajweed Guide Overlay (now inside to ensure perfect alignment) -->
-                <div id="reader-tajweed-guide" class="tajweed-guide-overlay">
+                <div id="reader-tajweed-guide" class="tajweed-guide-overlay" dir="ltr">
                     <div class="menu-header"
                         style="margin-top:0; border:none; padding:10px 0; font-size:1rem; color: var(--primary-green); cursor: pointer; display: flex; align-items: center; gap: 8px; text-transform: none !important;"
                         id="tajweed-guide-header">
                         <i class="mdi mdi-palette-swatch-outline"></i>
-                        <span>Tajweed Rules / قواعد التجويد</span>
-                        <i class="mdi mdi-chevron-down" style="margin-left: auto;"></i>
+                        <span id="tajweed-header-label">Tajweed Rules</span>
+                        <i class="mdi mdi-chevron-down" style="margin-inline-start: auto;"></i>
                     </div>
                     <div class="tajweed-legend-grid" id="tajweed-legend-grid">
                         <!-- Dynamically populated from tajweed-rules.json -->
@@ -2759,9 +2994,9 @@
                 </div>
 
                 <!-- Tajweed rules button attached to pagination container -->
-                <button id="reader-tajweed-btn" class="pag-tajweed-btn" title="Tajweed Rules / قواعد التجويد">
+                <button id="reader-tajweed-btn" class="pag-tajweed-btn" title="Tajweed Rules">
                     <i class="mdi mdi-palette-swatch-outline"></i>
-                    Tajweed Rules / قواعد التجويد
+                    <span id="tajweed-btn-label">Tajweed Rules</span>
                     <i class="mdi mdi-chevron-up" id="tajweed-chevron"></i>
                 </button>
 
@@ -2771,9 +3006,9 @@
                 </div>
                 <div class="pagination-main">
                     <button class="page-btn" id="page-next"><i class="mdi mdi-arrow-left"></i>
-                        <span>Next</span></button>
+                        <span id="page-next-label">Next</span></button>
                     <div class="page-info"><span id="current-page-num">-</span></div>
-                    <button class="page-btn" id="page-prev"><span>Prev</span> <i
+                    <button class="page-btn" id="page-prev"><span id="page-prev-label">Prev</span> <i
                             class="mdi mdi-arrow-right"></i></button>
                 </div>
                 <div class="pag-meta-col right">
@@ -2781,100 +3016,32 @@
                     <div id="pagination-hizb-ar" class="pag-meta-item pag-meta-item-hizb">حزب -</div>
                 </div>
             </div>
-
-            <!-- Sticky Audio Player -->
-            <div class="quran-audio-player" id="quran-audio-player">
-                <div class="now-playing-info-container">
-                    <!-- Top row: left button group + right transport controls -->
-                    <div class="npi-row-top">
-                        <div class="npi-row-top-left">
-                            <div class="playback-speed" id="reciter-toggle" title="Select Reciter">
-                                <i class="mdi mdi-microphone-variant" style="font-size: 1rem;"></i>
-                            </div>
-                            <div class="playback-speed" id="speed-toggle" title="Playback Speed">
-                                <i class="mdi mdi-play-speed" style="font-size: 1rem;"></i> <span
-                                    id="speed-val">1x</span>
-                            </div>
-                            <div class="playback-speed" id="repeat-toggle" title="Repeat Ayah Counts">
-                                <i class="mdi mdi-repeat" style="font-size: 1rem;"></i> <span id="repeat-val">1x</span>
-                            </div>
-                            <div class="playback-speed" id="range-toggle-btn"
-                                title="Range Recitation (Group of Verses)">
-                                <i class="mdi mdi-select-group" style="font-size: 1rem;"></i> Range
-                            </div>
-                        </div>
-                        <div class="npi-row-top-right">
-                            <div class="audio-controls">
-                                <button class="audio-btn" id="audio-next"><i class="mdi mdi-skip-previous"></i></button>
-                                <button class="audio-btn play-main" id="audio-play-pause"><i class="mdi mdi-play"
-                                        id="audio-play-icon"></i></button>
-                                <button class="audio-btn" id="audio-prev"><i class="mdi mdi-skip-next"></i></button>
-                                <button class="audio-btn" id="autoplay-toggle"
-                                    title="Continuous Recitation (Next Surah)">
-                                    <i class="mdi mdi-playlist-play"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bottom row: left now playing + right reciter name -->
-                    <div class="npi-row-bottom">
-                        <div class="npi-row-bottom-left">
-                            <div class="now-playing-info" id="now-playing-info"><span id="current-ayah-num">—</span>
-                            </div>
-                            <div id="audio-offline-msg"
-                                style="display:none; font-size: 0.75rem; color: var(--accent-red); font-weight: 500;">
-                                <i class="mdi mdi-cloud-off-outline"></i> Recitation not available offline
-                            </div>
-                        </div>
-                        <div class="npi-row-bottom-right">
-                            <span id="current-reciter-name">Mishari Rashid Alafasy</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="speed-menu" id="speed-menu">
-                    <div class="menu-header">Playback Speed</div>
-                    <!-- Toggled by JS -->
-                </div>
-
-                <div class="speed-menu" id="repeat-menu">
-                    <div class="menu-header">Ayah Repetition</div>
-                    <!-- Toggled by JS -->
-                </div>
-
-                <div class="speed-menu" id="reciter-menu">
-                    <div class="menu-header">Select Reciter</div>
-                    <!-- Populated by JS -->
-                </div>
-
-            </div>
         </div>
 
     </div>
 
     <!-- Range Recitation Modal -->
     <div class="modal-overlay" id="range-modal-overlay">
-        <div class="settings-modal" style="max-width: 340px;">
+        <div class="settings-modal" id="range-modal-box" style="max-width: 340px;">
             <div class="modal-header">
-                <h3><i class="mdi mdi-select-group"></i> Range Recitation</h3>
+                <h3><i class="mdi mdi-select-group"></i> <span id="range-modal-title">Range Recitation</span></h3>
                 <button class="close-modal" id="close-range-btn"><i class="mdi mdi-close"></i></button>
             </div>
-            <div style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px; text-align: center;">
+            <div id="range-modal-desc" style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 20px; text-align: center;">
                 Select a range of verses in current Surah <br>to repeat them as a group.
             </div>
             <div class="range-inputs-container">
                 <div class="setting-group" style="margin-bottom: 0;">
-                    <label for="range-start-verse">Start Verse</label>
+                    <label for="range-start-verse" id="range-start-lbl">Start Verse</label>
                     <input type="number" id="range-start-verse" class="setting-select" min="1" step="1">
                 </div>
                 <div class="setting-group" style="margin-bottom: 0;">
-                    <label for="range-end-verse">End Verse</label>
+                    <label for="range-end-verse" id="range-end-lbl">End Verse</label>
                     <input type="number" id="range-end-verse" class="setting-select" min="1" step="1">
                 </div>
             </div>
             <div class="setting-group">
-                <label for="range-set-repeat">Repeat Whole Range (Sets)</label>
+                <label for="range-set-repeat" id="range-set-lbl">Repeat Whole Range (Sets)</label>
                 <select id="range-set-repeat" class="setting-select">
                     <option value="1">1 time</option>
                     <option value="2">2 times</option>
@@ -2890,15 +3057,15 @@
             <div
                 style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; padding: 12px; background: rgba(var(--primary-green-rgb), 0.05); border-radius: 10px;">
                 <div style="font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Verse Repetition:</span>
+                    <span id="range-vrep-lbl">Verse Repetition:</span>
                     <span style="font-weight: 700; color: var(--primary-green);"
                         id="range-verse-repeat-display">1x</span>
                 </div>
                 <div style="font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
-                    <span>Playback Speed:</span>
+                    <span id="range-spd-lbl">Playback Speed:</span>
                     <span style="font-weight: 700; color: var(--primary-green);" id="range-speed-display">1x</span>
                 </div>
-                <div
+                <div id="range-hint-lbl"
                     style="font-size: 0.75rem; color: var(--text-secondary); border-top: 1px solid rgba(var(--primary-green-rgb), 0.1); padding-top: 5px;">
                     * Adjust these directly on the player bar.
                 </div>
@@ -2912,13 +3079,13 @@
 
     <!-- Jump to Page Modal -->
     <div class="modal-overlay" id="jump-modal-overlay">
-        <div class="settings-modal" style="max-width: 300px;">
+        <div class="settings-modal" id="jump-modal-box" style="max-width: 300px;">
             <div class="modal-header">
-                <h3><i class="mdi mdi-book-open-page-variant"></i> Jump to Page</h3>
+                <h3><i class="mdi mdi-book-open-page-variant"></i> <span id="jump-modal-title">Jump to Page</span></h3>
                 <button class="close-modal" id="close-jump-btn"><i class="mdi mdi-close"></i></button>
             </div>
             <div class="setting-group" style="margin-bottom: 15px;">
-                <label for="jump-page-input">Mushaf Page (1-604)</label>
+                <label for="jump-page-input" id="jump-page-label">Mushaf Page (1-604)</label>
                 <input type="number" id="jump-page-input" class="setting-select" min="1" max="604"
                     placeholder="e.g., 50">
             </div>
@@ -2931,21 +3098,21 @@
 
     <!-- Translation Settings Overlay -->
     <div class="modal-overlay" id="translation-modal-overlay">
-        <div class="settings-modal" style="max-width: 380px;">
+        <div class="settings-modal" id="translation-modal-box" style="max-width: 380px;">
             <div class="modal-header">
-                <h3><i class="mdi mdi-translate"></i> Translation Settings</h3>
+                <h3><i class="mdi mdi-translate"></i> <span id="trans-modal-title">Translation Settings</span></h3>
                 <button class="close-modal" id="close-trans-settings-btn"><i class="mdi mdi-close"></i></button>
             </div>
 
             <div class="setting-group" id="trans-check-list-group">
-                <label>Select Translations</label>
+                <label id="trans-select-label">Select Translations</label>
                 <div id="translation-checkbox-list" class="trans-checkbox-list">
                     <!-- Dynamically populated -->
                 </div>
             </div>
 
             <div class="setting-group">
-                <label>Translation Font Size</label>
+                <label id="trans-size-label">Translation Font Size</label>
                 <div class="size-slider-cont">
                     <span style="font-size:10px">A</span>
                     <input type="range" id="translation-size" min="0.8" max="1.8" step="0.1" value="1.0">
@@ -2963,14 +3130,14 @@
 
     <!-- Settings Modal -->
     <div class="modal-overlay" id="settings-modal">
-        <div class="settings-modal">
+        <div class="settings-modal" id="settings-modal-box">
             <div class="modal-header">
-                <h3><i class="mdi mdi-cog"></i> Reading Settings</h3>
+                <h3><i class="mdi mdi-cog"></i> <span id="settings-modal-title">Reading Settings</span></h3>
                 <button class="close-modal" id="close-settings"><i class="mdi mdi-close"></i></button>
             </div>
 
             <div class="setting-group">
-                <label for="script-select">Arabic Script</label>
+                <label for="script-select" id="settings-script-label">Arabic Script</label>
                 <select id="script-select" class="setting-select">
                     <!-- Populated dynamically from quran-fonts.json -->
                 </select>
@@ -2980,7 +3147,7 @@
             <!-- Removed Translation Settings from main modal -->
 
             <div class="setting-group">
-                <label>Arabic Font Size</label>
+                <label id="settings-ar-size-label">Arabic Font Size</label>
                 <div class="size-slider-cont">
                     <span style="font-size:12px">A</span>
                     <input type="range" id="arabic-size" min="1.5" max="3.5" step="0.1" value="2.2">
