@@ -163,6 +163,20 @@ This creates `~/.android-signing/my-masjid-release.jks` (`chmod 600`) and wires 
 
 ---
 
+## ⚙️ CI, Unit Tests & Automated Releases (GitHub Actions)
+
+- **CI (`.github/workflows/ci.yml`):** Runs automatically on pushes and PRs to `main` and `masjid-android-app`:
+  - `npm test` (`scripts/ci-validate-pwa.js`) — validates `version.js`, all JS/JSON files, `pwa-builder.html` scripts, Service Worker precache paths, and `capacitor.config.js`.
+  - `python3 -m unittest discover -s pwa-guide-and-tools/tests -v` — tests `pwa-builder.py` and 56-PNG `android_assets.py` generation.
+  - `./gradlew testDebugUnitTest` & `./gradlew assembleDebug` — runs Android JUnit tests and builds a neutral `org.masjid.app` debug APK artifact.
+- **Releases (`.github/workflows/release.yml`):** Triggered by pushing a version tag (`git tag v11.30.0 && git push origin v11.30.0`) or via **Actions → Run workflow**:
+  - Runs the full test suite first, then publishes a GitHub Release with:
+    - `masjid-pwa-v<version>.tar.gz` (generic white-label PWA archive)
+    - `masjid-app-v<version>.apk` (signed release APK if optional GitHub Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` are set, otherwise `masjid-app-v<version>-debug.apk`)
+    - `SHA256SUMS.txt`
+
+---
+
 ## 🎗️ Credits & Attributions
 
 Special thanks to the open-source projects and APIs that make this app possible:

@@ -4,6 +4,7 @@
   "private": true,
   "description": "White-label Masjid Progressive Web App (PWA) & Capacitor Android App",
   "scripts": {
+    "test": "node scripts/ci-validate-pwa.js",
     "cap:sync": "npx cap sync",
     "cap:open:android": "npx cap open android"
   },

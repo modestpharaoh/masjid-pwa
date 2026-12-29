@@ -63,6 +63,7 @@ signing.properties
 *.keystore
 
 # Root APK/AAB build outputs & reference directories
+release-assets/
 android-build/
 android-auto/
 quran_android/
