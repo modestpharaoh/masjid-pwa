@@ -1,81 +1,86 @@
-# Masjid PWA Builder
+# Masjid PWA & Android Builder
 
-A powerful customization and build tool for the Masjid PWA. It provides both a user-friendly web interface and a flexible command-line interface for headless builds.
+A customization and build tool for the **Masjid PWA** and **Capacitor Android App**. It supports isolated per-masjid profiles (`profiles/<slug>/`), an interactive local web portal, and headless CLI automation.
 
 ## Features
 
-- **Interactive Portal**: Customize branding, features, and schedules via a local web server.
-- **Headless Builds**: Automate the build process using saved states.
-- **Version Management**: Easily override or increment patch numbers from the CLI.
-- **Custom Data Support**: Seamlessly integrates custom prayer schedules, iqamah settings, and notifications.
+- **Multi-Profile Isolation**: Tracked `profiles/example/` template alongside gitignored private profiles (`profiles/<your-masjid>/`) so masjid logos, domains, bank details, and Android signing configs never leak into Git.
+- **Interactive Portal**: Customize PWA branding, features, schedules, and Android App settings via a local web server.
+- **Zero-Dirty-Git Android Overlays**: Auto-generates all 56 Android PNGs (launcher/adaptive icons, light/dark splashes, monochrome status-bar `ic_stat_masjid.png`, and `320×180` Android TV banner) plus overlay XML and Gradle properties into gitignored `android/app/src/masjidCustom/` and `android/app/masjid-build.properties`.
+- **Headless Builds & Version Management**: Automate PWA + Android builds and patch increments from the CLI.
 
 ---
 
 ## Interactive Portal Mode
 
-To run the interactive web interface, start the script and open the provided URL in your browser:
-
 ```bash
-python3 pwa-builder.py [--port 8080]
+python3 pwa-guide-and-tools/pwa-builder.py [--port 8080] [--profile <slug>]
 ```
 
-Default port is `8080`. The portal allows you to:
-- Set Masjid name, contact info, and SEO metadata.
-- Toggle features (Quran, Radio, Azkar, etc.).
-- Upload custom logos and building images.
-- Manage Iqamah and Ramadan configurations.
-- Download the final customized PWA as a `.tar.gz` archive.
+Default port is `8080`. The portal lets you switch/create masjid profiles, edit PWA & Android settings, upload custom images, preview the customized PWA, and prepare the Android overlay in one click.
 
 ---
 
 ## Headless CLI Mode
 
-The CLI mode is ideal for quick updates and automation. It uses the current saved state from `pwa-builder-state.json`.
-
 ### Commands
 
 | Command | Short | Description |
 | :--- | :--- | :--- |
-| `python3 pwa-builder.py --status` | `-s` | Shows current version and workspace status. |
-| `python3 pwa-builder.py --build` | `-b` | Performs a build using the current saved state. |
-| `--build --increment-patch` | `-b -i` | Increments patch number, then builds. |
-| `--build --patch <N>` | `-b -p <N>` | Sets specific patch number, then builds. |
-| `python3 pwa-builder.py --help` | `-h` | Shows the help message with all options. |
+| `python3 pwa-builder.py --list-profiles` | — | Lists available profiles and the currently active profile. |
+| `python3 pwa-builder.py --status [--profile <slug>]` | `-s` | Shows active profile, version, Android App ID, overlay status, and data files. |
+| `python3 pwa-builder.py --build [--profile <slug>]` | `-b` | Builds the customized PWA into `pwa-build-workspace/masjid-pwa/` and `.tar.gz`. |
+| `python3 pwa-builder.py --build --android [--profile <slug>]` | `-b --android` | Builds the customized PWA **and** generates the gitignored Android overlay. |
+| `python3 pwa-builder.py --build -i [--profile <slug>] [--android]` | `-b -i` | Increments patch number in profile state, then builds. |
+| `python3 pwa-builder.py --build -p <N> [--profile <slug>]` | `-b -p <N>` | Sets a specific patch number in profile state, then builds. |
+| `python3 pwa-builder.py --clean-android` | — | Removes `android/app/src/masjidCustom/` and `masjid-build.properties` (reverts to neutral `org.masjid.app`). |
+| `python3 pwa-builder.py --help` | `-h` | Shows full CLI usage. |
 
-### Build Outputs
-- **Workspace**: `pwa-build-workspace/masjid-pwa/`
-- **Archive**: `[masjid-name]-pwa.tar.gz` (generated in the script directory)
+### Full Android APK / AAB Builds
+
+From the repository root (or omit the `pwa-guide-and-tools/` prefix when running inside this directory):
+
+```bash
+# 1. (Optional, one-time) Generate release signing keystore & gitignored signing.properties
+python3 pwa-guide-and-tools/generate-android-signing-key.py --profile my-masjid
+
+# 2. Build customized debug APK for a private profile (for local phone/emulator testing)
+./pwa-guide-and-tools/android_build.sh --profile my-masjid
+
+# 3. Build signed release APK (sideloading / Android TV) or Play Store AAB (uses signing.properties)
+./pwa-guide-and-tools/android_build.sh --profile my-masjid --release
+./pwa-guide-and-tools/android_build.sh --profile my-masjid --bundle
+
+# 4. Build clean neutral org.masjid.app APK from masjid-web-app/
+./pwa-guide-and-tools/android_build.sh --neutral
+```
+
+> **Tip for new Android developers:** Final builds are written to `<repo-root>/android-build/`. Use `.apk` for direct device/TV installation and `.aab` (`--bundle`) for Google Play Store uploads. See the root [README.md](../README.md) for OpenJDK 21 and Android SDK installation steps.
 
 ---
 
-## Examples
+## Profile Directory Layout
 
-### 1. Check current build status
-```bash
-python3 pwa-builder.py --status
-```
-
-### 2. Quick update with incremented version
-```bash
-python3 pwa-builder.py --build --increment-patch
-```
-
-### 3. Build with a specific version number
-If your current version is `9.7.10` and you want to jump to `9.7.15`:
-```bash
-python3 pwa-builder.py --build --patch 15
+```text
+pwa-guide-and-tools/profiles/
+├── example/                    # Tracked in Git (neutral sample masjid)
+│   ├── profile.json
+│   └── custom-masjid-logo.png
+└── <your-masjid>/              # Automatically GITIGNORED
+    ├── profile.json
+    ├── custom-masjid-logo.png
+    ├── custom-android-icon.png         (optional override)
+    ├── custom-android-notif-icon.png   (optional override)
+    ├── custom-android-tv-banner.png    (optional override)
+    ├── custom-iqamah-schedule.json     (optional)
+    ├── custom-notifications.json       (optional)
+    ├── custom-prayers-schedule.json    (optional)
+    └── signing.properties              (optional, for --release / --bundle)
 ```
 
 ---
 
-## Technical Details
+## Dependencies
 
-- **State Persistence**: All settings are saved in `pwa-builder-state.json`.
-- **Custom Files**: The builder looks for the following files in its directory:
-  - `custom-masjid-logo.png` / `.svg`
-  - `custom-masjid-building.svg`
-  - `custom-prayers-schedule.json`
-  - `custom-iqamah-schedule.json`
-  - `custom-notifications.json`
-  - `custom-nearby-masjids.json`
-- **Dependencies**: Requires Python 3.6+. No external libraries needed.
+- **PWA Builds:** Python 3.8+ standard library only (zero external packages required).
+- **Android Asset Generation (`--android`):** Optional `Pillow` (`pip install Pillow` or `sudo apt install python3-pil`).

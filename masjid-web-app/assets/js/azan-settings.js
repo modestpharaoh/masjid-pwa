@@ -16,9 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const isAndroidTV = ua.includes('masjid-tv') || (
     (window.Capacitor && window.Capacitor.getPlatform() === 'android') && (
       ua.includes('tv') ||
-      ua.includes('leanback') ||
-      ua.includes('largescreen') ||
-      !ua.includes('mobile')
+      ua.includes('leanback')
     )
   );
 
@@ -247,24 +245,26 @@ document.addEventListener("DOMContentLoaded", function () {
           return;
         }
 
-        // Request notification permission in the background when enabling
+        // Request notification permission when enabling, and immediately sync
+        // native 7-day alarms whenever a toggle changes.
         if (e.target.checked && typeof PrayerNotification !== 'undefined') {
           PrayerNotification.requestPermission().then(function (granted) {
             if (!granted) {
-              // Show a non-blocking warning — but do NOT revert the toggle.
-              // The setting is saved so it will trigger audio when the app is open.
-              // Native notifications simply won't fire if permission is denied.
+              // Show a non-blocking warning — do NOT revert the toggle.
               console.warn('Notification permission not granted for ' + key);
-              updatePermissionStatus();
-              return;
             }
-
-            updatePermissionStatus();
+            updatePermissionStatus(granted);
+            if (granted && PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+              PrayerNotification.syncFromSettings();
+            }
           }).catch(function () {
             updatePermissionStatus();
           });
         } else {
           updatePermissionStatus();
+          if (typeof PrayerNotification !== 'undefined' && PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+            PrayerNotification.syncFromSettings();
+          }
         }
       });
 
@@ -273,6 +273,9 @@ document.addEventListener("DOMContentLoaded", function () {
         saveSettings();
         stopCurrentTest();
         syncTestButtonState();
+        if (!isAndroidTV && typeof PrayerNotification !== 'undefined' && PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+          PrayerNotification.syncFromSettings();
+        }
       });
 
       testBtn.addEventListener("click", () => {
@@ -355,66 +358,193 @@ document.addEventListener("DOMContentLoaded", function () {
   setupTvRemoteNavigation();
 
   // Notification Permission Status Indicator
-  function updatePermissionStatus() {
+  function renderStatusBanner(statusEl, stateClass, iconClass, message, buttonLabel, onButtonClick) {
+    statusEl.className = 'notif-permission-status ' + stateClass;
+    statusEl.innerHTML = '';
+
+    var icon = document.createElement('i');
+    icon.className = 'mdi ' + iconClass;
+    statusEl.appendChild(icon);
+
+    var text = document.createElement('span');
+    text.style.flex = '1';
+    text.textContent = message;
+    statusEl.appendChild(text);
+
+    if (buttonLabel && typeof onButtonClick === 'function') {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'notif-action-btn';
+      btn.textContent = buttonLabel;
+      btn.addEventListener('click', onButtonClick);
+      statusEl.appendChild(btn);
+    }
+  }
+
+  function renderDeniedBanner(statusEl, promptBlocked) {
+    var msg = promptBlocked
+      ? 'Notifications disabled — allow in Android Settings > Apps > Notifications'
+      : 'Notifications not enabled';
+    renderStatusBanner(
+      statusEl,
+      'denied',
+      'mdi-bell-off-outline',
+      msg,
+      'Enable',
+      function () {
+        PrayerNotification.requestPermission().then(function (granted) {
+          if (granted) {
+            updatePermissionStatus(true);
+            if (PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+              PrayerNotification.syncFromSettings();
+            }
+          } else {
+            renderDeniedBanner(statusEl, true);
+          }
+        }).catch(function () {
+          renderDeniedBanner(statusEl, true);
+        });
+      }
+    );
+  }
+
+  function renderExactAlarmWarning(statusEl) {
+    renderStatusBanner(
+      statusEl,
+      'warning',
+      'mdi-timer-alert-outline',
+      'Notifications enabled, but exact alarms are off (alerts may be delayed)',
+      (typeof PrayerNotification !== 'undefined' && PrayerNotification.requestExactAlarmPermission) ? 'Enable' : null,
+      function () {
+        PrayerNotification.requestExactAlarmPermission().then(function () {
+          updatePermissionStatus(true);
+          if (PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+            PrayerNotification.syncFromSettings();
+          }
+        }).catch(function () {
+          updatePermissionStatus();
+        });
+      }
+    );
+  }
+
+  var permissionStatusSeq = 0;
+
+  function applyGrantedStatus(statusEl, reqSeq) {
+    if (PrayerNotification.isCapacitor && PrayerNotification.hasExactAlarmPermission) {
+      PrayerNotification.hasExactAlarmPermission().then(function (exactGranted) {
+        if (reqSeq !== permissionStatusSeq) return;
+        if (exactGranted) {
+          renderStatusBanner(statusEl, 'granted', 'mdi-bell-check-outline', 'Notifications enabled');
+        } else {
+          renderExactAlarmWarning(statusEl);
+        }
+      }).catch(function () {
+        if (reqSeq !== permissionStatusSeq) return;
+        renderStatusBanner(statusEl, 'granted', 'mdi-bell-check-outline', 'Notifications enabled');
+      });
+      return;
+    }
+
+    renderStatusBanner(statusEl, 'granted', 'mdi-bell-check-outline', 'Notifications enabled');
+  }
+
+  function updatePermissionStatus(knownGranted) {
     const statusEl = document.getElementById('notif-permission-status');
     if (!statusEl) return;
 
+    const mySeq = ++permissionStatusSeq;
+
     if (isAndroidTV) {
-      statusEl.innerHTML = '<i class="mdi mdi-television-classic"></i> Android TV uses in-app audio alerts while this page is open';
-      statusEl.className = 'notif-permission-status granted';
+      renderStatusBanner(statusEl, 'granted', 'mdi-television-classic', 'Android TV uses in-app audio alerts while this page is open');
       return;
     }
 
     if (typeof PrayerNotification === 'undefined') {
-      statusEl.innerHTML = '<i class="mdi mdi-bell-off-outline"></i> Notifications not supported';
-      statusEl.className = 'notif-permission-status denied';
+      renderStatusBanner(statusEl, 'denied', 'mdi-bell-off-outline', 'Notifications not supported');
       return;
     }
 
-    // Show cached state immediately (prevents blank on Capacitor iframe timeout)
-    const cached = localStorage.getItem('masjid_notif_permission_granted');
-    if (cached === 'true') {
-      statusEl.innerHTML = '<i class="mdi mdi-bell-check-outline"></i> Notifications enabled';
-      statusEl.className = 'notif-permission-status granted';
-    } else if (cached === 'false') {
-      statusEl.innerHTML = '<i class="mdi mdi-bell-off-outline"></i> Notifications not enabled';
-      statusEl.className = 'notif-permission-status denied';
-    } else {
-      statusEl.innerHTML = '<i class="mdi mdi-bell-outline"></i> Enable a prayer to set up notifications';
-      statusEl.className = 'notif-permission-status denied';
+    // If caller just received a live result from requestPermission(), trust it
+    // immediately instead of flashing stale cached state.
+    if (typeof knownGranted === 'boolean') {
+      if (!knownGranted) {
+        renderDeniedBanner(statusEl, false);
+        return;
+      }
+      renderStatusBanner(statusEl, 'granted', 'mdi-bell-check-outline', 'Notifications enabled');
+      applyGrantedStatus(statusEl, mySeq);
+      return;
     }
 
-    // Then try to refresh from the live API (may timeout on Capacitor iframe)
+    // Show cached state immediately while querying live status
+    const cached = localStorage.getItem('masjid_notif_permission_granted');
+    const anyEnabledNow = prayers.some(function (p) {
+      var k = p.name.toLowerCase();
+      return settings[k] && settings[k].enabled;
+    });
+    if (cached === 'true') {
+      renderStatusBanner(statusEl, 'granted', 'mdi-bell-check-outline', 'Notifications enabled');
+    } else if (!anyEnabledNow) {
+      renderStatusBanner(statusEl, 'denied', 'mdi-bell-outline', 'Enable a prayer to set up notifications');
+    } else {
+      renderDeniedBanner(statusEl, false);
+    }
+
+    // Refresh from live OS state (POST_NOTIFICATIONS + areEnabled + exact alarm)
     PrayerNotification.hasPermission().then(function (granted) {
+      if (mySeq !== permissionStatusSeq) return;
       if (!granted) {
-        statusEl.innerHTML = '<i class="mdi mdi-bell-off-outline"></i> Notifications not enabled';
-        statusEl.className = 'notif-permission-status denied';
-        return;
-      }
-
-      if (PrayerNotification.isCapacitor && PrayerNotification.hasExactAlarmPermission) {
-        PrayerNotification.hasExactAlarmPermission().then(function (exactGranted) {
-          if (exactGranted) {
-            statusEl.innerHTML = '<i class="mdi mdi-bell-check-outline"></i> Notifications enabled';
-            statusEl.className = 'notif-permission-status granted';
-          } else {
-            statusEl.innerHTML = '<i class="mdi mdi-timer-alert-outline"></i> Notifications enabled, but exact alarms are off and alerts may be delayed';
-            statusEl.className = 'notif-permission-status denied';
-          }
-        }).catch(function () {
-          statusEl.innerHTML = '<i class="mdi mdi-bell-check-outline"></i> Notifications enabled';
-          statusEl.className = 'notif-permission-status granted';
+        const anyEnabled = prayers.some(function (p) {
+          var k = p.name.toLowerCase();
+          return settings[k] && settings[k].enabled;
         });
+        if (!anyEnabled) {
+          renderStatusBanner(statusEl, 'denied', 'mdi-bell-outline', 'Enable a prayer to set up notifications');
+        } else {
+          renderDeniedBanner(statusEl, false);
+        }
         return;
       }
-
-      statusEl.innerHTML = '<i class="mdi mdi-bell-check-outline"></i> Notifications enabled';
-      statusEl.className = 'notif-permission-status granted';
+      applyGrantedStatus(statusEl, mySeq);
     }).catch(function () {
       // Keep cached state on error
     });
   }
   updatePermissionStatus();
+
+  // Refresh permission & exact-alarm status when returning from Android Settings
+  // (Android 16/17 iframes may not always fire focus, so also listen to App resume)
+  var resumeRefreshTimer = null;
+  function onReturnFromSystemSettings() {
+    if (resumeRefreshTimer) clearTimeout(resumeRefreshTimer);
+    resumeRefreshTimer = setTimeout(function () {
+      resumeRefreshTimer = null;
+      updatePermissionStatus();
+      if (!isAndroidTV && typeof PrayerNotification !== 'undefined' && PrayerNotification.isCapacitor && PrayerNotification.syncFromSettings) {
+        PrayerNotification.syncFromSettings();
+      }
+    }, 250);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      onReturnFromSystemSettings();
+    }
+  });
+  window.addEventListener('focus', onReturnFromSystemSettings);
+  var unsubscribeResume = (typeof PrayerNotification !== 'undefined' && PrayerNotification.onAppResume)
+    ? PrayerNotification.onAppResume(onReturnFromSystemSettings)
+    : null;
+  window.addEventListener('pagehide', function () {
+    if (resumeRefreshTimer) {
+      clearTimeout(resumeRefreshTimer);
+      resumeRefreshTimer = null;
+    }
+    if (typeof unsubscribeResume === 'function') {
+      unsubscribeResume();
+      unsubscribeResume = null;
+    }
+  });
 
   // Beep at Iqamah/Jumuah Toggle
   const beepEventToggle = document.getElementById("beep-event-toggle");
@@ -513,6 +643,26 @@ document.addEventListener("DOMContentLoaded", function () {
 
     secondsToggle.addEventListener("change", (e) => {
       localStorage.setItem("showClockSeconds", e.target.checked);
+      showSaveStatus();
+    });
+  }
+
+  // Auto-hide menu & notification bell timeout (seconds, default 10, 0 = Never)
+  const uiAutoHideSelect = document.getElementById("ui-autohide-select");
+  if (uiAutoHideSelect) {
+    const storedHide = localStorage.getItem("uiAutoHideSeconds");
+    const validVals = ["0", "5", "10", "15", "30", "60"];
+    const initialVal = (storedHide !== null && validVals.indexOf(storedHide) !== -1) ? storedHide : "10";
+    uiAutoHideSelect.value = initialVal;
+
+    uiAutoHideSelect.addEventListener("change", (e) => {
+      const val = e.target.value;
+      localStorage.setItem("uiAutoHideSeconds", val);
+      try {
+        if (window.parent && typeof window.parent.updateUiAutoHideSetting === "function") {
+          window.parent.updateUiAutoHideSetting();
+        }
+      } catch (err) { /* cross-origin iframe */ }
       showSaveStatus();
     });
   }

@@ -182,35 +182,117 @@
     <link rel="apple-touch-icon" sizes="167x167" href="assets/icons/apple-touch-icon-167x167.png">
     <link rel="stylesheet" href="assets/css/materialdesignicons.min.css">
     <style>
-        /* Player Bar Styling for Index */
+        /* ── Global Docked Media Bar + Expandable Controls Drawer + Mini Pill ── */
         .global-player-bar {
             position: fixed;
-            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-            left: calc(10vw + env(safe-area-inset-left, 0px));
-            right: calc(10vw + env(safe-area-inset-right, 0px));
-            background: white;
-            border-radius: 100px;
-            padding: 8px 15px;
-            display: flex;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 8px calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px))) calc(8px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))) calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-top: 1px solid rgba(3, 99, 53, 0.16);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
             align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            transform: translateY(calc(100% + 60px));
-            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s linear 0.5s;
-            z-index: 9999;
-            /* Ensure on top */
-            border: 1px solid rgba(16, 185, 129, 0.1);
             gap: 10px;
+            z-index: 9500;
             font-family: 'Outfit', sans-serif;
+            transform: translateY(calc(100% + 22px));
             visibility: hidden;
             pointer-events: none;
+            transition: transform 0.28s ease, visibility 0s linear 0.28s;
+            box-sizing: border-box;
+        }
+
+        .dark-mode .global-player-bar {
+            background: rgba(6, 26, 18, 0.96);
+            border-top-color: rgba(219, 141, 13, 0.35);
+            box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.45);
         }
 
         .global-player-bar.visible {
             transform: translateY(0);
             visibility: visible;
             pointer-events: auto;
-            transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275), visibility 0s linear 0s;
+            transition: transform 0.28s ease, visibility 0s linear 0s;
+        }
+
+        /* Seamless centered top-edge handle tab to expand/collapse extra controls */
+        .gp-expand-tab {
+            position: absolute;
+            top: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 17px;
+            border-radius: 10px 10px 0 0;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(3, 99, 53, 0.16);
+            border-bottom: none;
+            color: #036335;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1;
+            padding: 0;
+            cursor: pointer;
+            box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.08);
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .gp-expand-tab:hover {
+            color: #db8d0d;
+        }
+
+        .dark-mode .gp-expand-tab {
+            background: rgba(6, 26, 18, 0.96);
+            border-color: rgba(219, 141, 13, 0.35);
+            color: #db8d0d;
+            box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.35);
+        }
+
+        .gp-progress-track {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2.5px;
+            background: rgba(3, 99, 53, 0.12);
+            display: flex;
+            justify-content: flex-start;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .dark-mode .gp-progress-track {
+            background: rgba(219, 141, 13, 0.16);
+        }
+
+        .global-player-bar.mode-radio .gp-progress-track {
+            display: none;
+        }
+
+        .gp-progress-line {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #036335, #10b981);
+            transition: width 0.25s linear;
+        }
+
+        [dir="rtl"] .gp-progress-line {
+            background: linear-gradient(270deg, #036335, #10b981);
+        }
+
+        .dark-mode .gp-progress-line {
+            background: linear-gradient(90deg, #db8d0d, #f59e0b);
+        }
+
+        .dark-mode [dir="rtl"] .gp-progress-line {
+            background: linear-gradient(270deg, #db8d0d, #f59e0b);
         }
 
         .global-player-bar .player-info {
@@ -218,53 +300,429 @@
             align-items: center;
             gap: 10px;
             min-width: 0;
-            flex: 1;
+            max-width: 100%;
+            justify-self: start;
+            cursor: pointer;
+        }
+
+        .gp-media-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            justify-self: center;
+            flex-shrink: 0;
+        }
+
+        .gp-end-controls {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            justify-self: end;
+            flex-shrink: 0;
+        }
+
+        .gp-win-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding-inline-start: 8px;
+            border-inline-start: 1px solid rgba(3, 99, 53, 0.16);
+            flex-shrink: 0;
+        }
+
+        .dark-mode .gp-win-actions {
+            border-inline-start-color: rgba(219, 141, 13, 0.25);
+        }
+
+        .gp-win-btn {
+            width: 26px;
+            height: 26px;
+            min-width: 26px;
+            border-radius: 6px;
+            background: transparent;
+            border: none;
+            color: rgba(6, 78, 59, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .dark-mode .gp-win-btn {
+            color: rgba(240, 253, 244, 0.65);
+        }
+
+        .gp-win-btn:hover {
+            background: rgba(3, 99, 53, 0.1);
+            color: #036335;
+        }
+
+        .dark-mode .gp-win-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #f0fdf4;
+        }
+
+        .gp-win-btn.gp-win-close {
+            color: #dc2626;
+        }
+
+        .dark-mode .gp-win-btn.gp-win-close {
+            color: #f87171;
+        }
+
+        .gp-win-btn.gp-win-close:hover,
+        .gp-win-btn.gp-win-close:focus {
+            background: rgba(239, 68, 68, 0.16);
+            color: #dc2626;
+        }
+
+        .dark-mode .gp-win-btn.gp-win-close:hover,
+        .dark-mode .gp-win-btn.gp-win-close:focus {
+            background: rgba(239, 68, 68, 0.25);
+            color: #f87171;
+        }
+
+        /* Reverse Next/Prev skip icons in Arabic (RTL) */
+        [dir="rtl"] .gp-skip-prev i,
+        [dir="rtl"] .gp-skip-next i,
+        [dir="rtl"] .gp-vol-icon {
+            transform: scaleX(-1);
         }
 
         .global-player-bar .player-thumb {
-            width: 36px;
-            height: 36px;
-            min-width: 36px;
-            border-radius: 8px;
-            background: #f0fdf4;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 10px;
+            background: rgba(3, 99, 53, 0.1);
+            color: #036335;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
+            font-size: 20px;
+        }
+
+        .dark-mode .global-player-bar .player-thumb {
+            background: rgba(219, 141, 13, 0.14);
+            color: #db8d0d;
         }
 
         .global-player-bar .player-thumb img {
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             object-fit: contain;
+            border-radius: 4px;
         }
 
         .global-player-bar .player-text {
             display: flex;
             flex-direction: column;
             min-width: 0;
+            flex: 1;
+        }
+
+        .global-player-bar .player-title-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
         }
 
         .global-player-bar .player-title {
             font-weight: 700;
-            font-size: 0.85rem;
+            font-size: 0.88rem;
             color: #064e3b;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+
+        .dark-mode .global-player-bar .player-title {
+            color: #f0fdf4;
+        }
+
+        .gp-meta-badges {
+            font-size: 0.66rem;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(219, 141, 13, 0.15);
+            color: #9a5f00;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .dark-mode .gp-meta-badges {
+            background: rgba(219, 141, 13, 0.22);
+            color: #fde68a;
+        }
+
+        .gp-sub-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .gp-bar-reciter-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            max-width: 100%;
+            min-width: 0;
+            padding: 1px 7px 1px 5px;
+            border-radius: 999px;
+            border: 1px solid rgba(3, 99, 53, 0.24);
+            background: rgba(3, 99, 53, 0.08);
+            color: #047857;
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1.3;
+            cursor: pointer;
+            transition: background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .gp-bar-reciter-btn:hover {
+            background: rgba(3, 99, 53, 0.15);
+            border-color: rgba(3, 99, 53, 0.42);
+        }
+
+        .dark-mode .gp-bar-reciter-btn {
+            background: rgba(219, 141, 13, 0.14);
+            border-color: rgba(219, 141, 13, 0.34);
+            color: #fde68a;
+        }
+
+        .dark-mode .gp-bar-reciter-btn:hover {
+            background: rgba(219, 141, 13, 0.24);
+        }
+
+        .gp-bar-reciter-btn i {
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        #gp-bar-reciter-name {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .gp-bar-reciter-chev {
+            opacity: 0.78;
+            transition: transform 0.2s ease;
+        }
+
+        .gp-bar-reciter-btn.open .gp-bar-reciter-chev {
+            transform: rotate(180deg);
+        }
+
+        .gp-quick-reciter-menu {
+            position: fixed;
+            bottom: calc(66px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+            left: calc(12px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+            width: min(300px, calc(100vw - 24px));
+            max-height: min(290px, 46vh);
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(3, 99, 53, 0.25);
+            border-radius: 14px;
+            box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.2);
+            padding: 6px;
+            z-index: 2500;
+            display: none;
+            flex-direction: column;
+            gap: 2px;
+            box-sizing: border-box;
+        }
+
+        .gp-quick-reciter-menu[dir="rtl"] {
+            left: auto;
+            right: calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+        }
+
+        .gp-quick-reciter-menu.open {
+            display: flex;
+        }
+
+        .dark-mode .gp-quick-reciter-menu {
+            background: rgba(6, 26, 18, 0.98);
+            border-color: rgba(219, 141, 13, 0.42);
+            box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.52);
+        }
+
+        .gp-qrec-header {
+            padding: 6px 10px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #059669;
+            border-bottom: 1px solid rgba(3, 99, 53, 0.12);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dark-mode .gp-qrec-header {
+            color: #f59e0b;
+            border-bottom-color: rgba(219, 141, 13, 0.2);
+        }
+
+        .gp-qrec-opt {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 10px;
+            border: none;
+            border-radius: 9px;
+            background: transparent;
+            color: #064e3b;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-align: start;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .gp-qrec-opt:hover {
+            background: rgba(3, 99, 53, 0.1);
+        }
+
+        .gp-qrec-opt.active {
+            background: rgba(3, 99, 53, 0.14);
+            color: #036335;
+            font-weight: 700;
+        }
+
+        .dark-mode .gp-qrec-opt {
+            color: #e2e8f0;
+        }
+
+        .dark-mode .gp-qrec-opt:hover {
+            background: rgba(219, 141, 13, 0.14);
+        }
+
+        .dark-mode .gp-qrec-opt.active {
+            background: rgba(219, 141, 13, 0.22);
+            color: #fde68a;
         }
 
         .global-player-bar .player-status {
-            font-size: 0.7rem;
-            color: #10b981;
+            font-size: 0.72rem;
+            color: #059669;
             font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.25;
+        }
+
+        .dark-mode .global-player-bar .player-status {
+            color: #6ee7b7;
         }
 
         .global-player-bar .player-controls {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 6px;
             flex-shrink: 0;
+        }
+
+        .gp-icon-btn {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            border-radius: 50%;
+            background: rgba(3, 99, 53, 0.08);
+            color: #036335;
+            border: 1px solid rgba(3, 99, 53, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0;
+            transition: transform 0.15s ease, background 0.2s ease, opacity 0.2s ease;
+        }
+
+        .dark-mode .gp-icon-btn {
+            background: rgba(219, 141, 13, 0.12);
+            color: #f0fdf4;
+            border-color: rgba(219, 141, 13, 0.28);
+        }
+
+        .gp-icon-btn:hover {
+            background: rgba(3, 99, 53, 0.16);
+        }
+
+        .dark-mode .gp-icon-btn:hover {
+            background: rgba(219, 141, 13, 0.24);
+        }
+
+        .gp-icon-btn:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
+
+        .global-player-bar .play-btn {
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            border-radius: 50%;
+            background: #036335;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            box-shadow: 0 3px 10px rgba(3, 99, 53, 0.3);
+            transition: transform 0.15s ease, background 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .dark-mode .global-player-bar .play-btn {
+            background: #db8d0d;
+            color: #061a12;
+            box-shadow: 0 3px 12px rgba(219, 141, 13, 0.35);
+        }
+
+        .global-player-bar .close-btn {
+            width: 32px;
+            height: 32px;
+            min-width: 32px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.12);
+            color: #dc2626;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .dark-mode .global-player-bar .close-btn {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.35);
         }
 
         .global-player-bar .volume-control {
@@ -273,86 +731,563 @@
             gap: 5px;
         }
 
-        .global-player-bar .volume-icon {
-            color: #10b981;
+        .gp-vol-icon {
+            color: #036335;
             cursor: pointer;
             font-size: 18px;
         }
 
-        .global-player-bar input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 60px;
-            height: 4px;
-            background: #e2e8f0;
-            border-radius: 5px;
-            outline: none;
+        .dark-mode .gp-vol-icon {
+            color: #db8d0d;
         }
 
-        .global-player-bar input[type="range"]::-webkit-slider-thumb {
+        .gp-vol-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 64px;
+            height: 5px;
+            --gp-fill: 100%;
+            --gp-track-fill: #036335;
+            --gp-track-bg: rgba(3, 99, 53, 0.18);
+            background: linear-gradient(to right, var(--gp-track-fill) var(--gp-fill), var(--gp-track-bg) var(--gp-fill));
+            border-radius: 5px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        [dir="rtl"] .gp-vol-slider {
+            background: linear-gradient(to left, var(--gp-track-fill) var(--gp-fill), var(--gp-track-bg) var(--gp-fill));
+        }
+
+        .dark-mode .gp-vol-slider {
+            --gp-track-fill: #db8d0d;
+            --gp-track-bg: rgba(255, 255, 255, 0.2);
+        }
+
+        .gp-vol-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
             width: 12px;
             height: 12px;
-            background: #10b981;
+            background: #036335;
             border-radius: 50%;
             cursor: pointer;
         }
 
-        .global-player-bar .play-btn,
-        .global-player-bar .close-btn {
-            width: 40px;
-            height: 40px;
-            min-width: 40px;
-            border-radius: 50%;
-            background: #10b981;
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: none;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 10px rgba(16, 185, 129, 0.3);
-            flex-shrink: 0;
+        .dark-mode .gp-vol-slider::-webkit-slider-thumb {
+            background: #db8d0d;
         }
 
-        .global-player-bar .close-btn {
-            background: #ef4444;
-            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.3);
-        }
-
-        .global-player-bar .play-btn i,
-        .global-player-bar .close-btn i {
-            font-size: 20px;
-        }
-
-        .global-player-bar .play-btn:focus,
-        .global-player-bar .close-btn:focus,
-        .global-player-bar .volume-icon:focus,
-        .global-player-bar input[type="range"]:focus {
-            outline: 4px solid #db8d0d !important;
+        .global-player-bar button:focus,
+        .gp-drawer button:focus,
+        .gp-drawer input[type="range"]:focus,
+        .gp-mini-pill:focus {
+            outline: 3px solid #db8d0d !important;
             outline-offset: 2px;
         }
 
-        /* Portrait small screens */
-        @media (orientation: portrait) and (max-height: 700px) {
-
-            .global-player-bar .play-btn,
-            .global-player-bar .close-btn {
-                width: 35px;
-                height: 35px;
-                min-width: 35px;
+        @media (max-width: 640px) {
+            .global-player-bar {
+                display: flex;
+                justify-content: space-between;
+                gap: 6px;
+                padding-left: calc(8px + var(--safe-area-inset-left, env(safe-area-inset-left, 0px)));
+                padding-right: calc(8px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
             }
-
-            .global-player-bar .play-btn i,
-            .global-player-bar .close-btn i {
-                font-size: 18px;
+            .global-player-bar .player-info {
+                flex: 1;
             }
-
-            .global-player-bar input[type="range"] {
-                width: 50px;
+            .global-player-bar .volume-control {
+                display: none;
             }
+            .gp-media-controls {
+                gap: 5px;
+            }
+            .gp-icon-btn {
+                width: 30px;
+                height: 30px;
+                min-width: 30px;
+                font-size: 16px;
+            }
+            .global-player-bar .play-btn {
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+                font-size: 19px;
+            }
+            .gp-win-actions {
+                flex-direction: column;
+                gap: 2px;
+                padding-inline-start: 5px;
+            }
+            .gp-win-btn {
+                width: 22px;
+                height: 18px;
+                min-width: 22px;
+                font-size: 14px;
+            }
+        }
+
+        /* Expandable Now Playing Controls Drawer */
+        .gp-drawer-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: var(--global-player-offset, 60px);
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 9400;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .gp-drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .gp-drawer {
+            position: fixed;
+            left: 50%;
+            bottom: var(--global-player-offset, 60px);
+            transform: translate(-50%, 24px);
+            width: min(96vw, 540px);
+            max-height: calc(82dvh - var(--global-player-offset, 60px));
+            overflow-y: auto;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(3, 99, 53, 0.18);
+            border-bottom: none;
+            border-radius: 18px 18px 0 0;
+            box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.22);
+            padding: 14px 16px 16px;
+            z-index: 9450;
+            font-family: 'Outfit', sans-serif;
+            color: #064e3b;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0.24s;
+            box-sizing: border-box;
+        }
+
+        .dark-mode .gp-drawer {
+            background: rgba(6, 26, 18, 0.98);
+            border-color: rgba(219, 141, 13, 0.35);
+            color: #f0fdf4;
+        }
+
+        .gp-drawer.open {
+            opacity: 1;
+            transform: translate(-50%, 0);
+            visibility: visible;
+            pointer-events: auto;
+            transition: opacity 0.24s ease, transform 0.24s ease, visibility 0s linear 0s;
+        }
+
+        .gp-drawer-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .gp-drawer-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .gp-drawer-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin: 0;
+            color: #036335;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dark-mode .gp-drawer-title {
+            color: #db8d0d;
+        }
+
+        .gp-drawer-sub {
+            font-size: 0.78rem;
+            opacity: 0.8;
+            margin: 2px 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .gp-drawer-open-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(3, 99, 53, 0.25);
+            background: rgba(3, 99, 53, 0.08);
+            color: #036335;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .dark-mode .gp-drawer-open-btn {
+            border-color: rgba(219, 141, 13, 0.35);
+            background: rgba(219, 141, 13, 0.14);
+            color: #fde68a;
+        }
+
+        .gp-seek-wrap {
+            margin-bottom: 12px;
+        }
+
+        .gp-seek-slider {
+            width: 100%;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 5px;
+            --gp-fill: 0%;
+            --gp-track-fill: #036335;
+            --gp-track-bg: rgba(3, 99, 53, 0.18);
+            background: linear-gradient(to right, var(--gp-track-fill) var(--gp-fill), var(--gp-track-bg) var(--gp-fill));
+            outline: none;
+            cursor: pointer;
+        }
+
+        [dir="rtl"] .gp-seek-slider {
+            background: linear-gradient(to left, var(--gp-track-fill) var(--gp-fill), var(--gp-track-bg) var(--gp-fill));
+        }
+
+        .dark-mode .gp-seek-slider {
+            --gp-track-fill: #db8d0d;
+            --gp-track-bg: rgba(255, 255, 255, 0.2);
+        }
+
+        .gp-seek-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #036335;
+            cursor: pointer;
+        }
+
+        .dark-mode .gp-seek-slider::-webkit-slider-thumb {
+            background: #db8d0d;
+        }
+
+        .gp-time-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            font-weight: 600;
+            opacity: 0.78;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .gp-time-row span {
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .gp-transport-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .gp-skip-btn {
+            border: 1px solid rgba(3, 99, 53, 0.2);
+            background: rgba(3, 99, 53, 0.06);
+            color: #036335;
+            border-radius: 999px;
+            padding: 5px 10px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .dark-mode .gp-skip-btn {
+            border-color: rgba(219, 141, 13, 0.3);
+            background: rgba(219, 141, 13, 0.12);
+            color: #f0fdf4;
+        }
+
+        .gp-drawer-play-btn {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: none;
+            background: #036335;
+            color: white;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(3, 99, 53, 0.3);
+        }
+
+        .dark-mode .gp-drawer-play-btn {
+            background: #db8d0d;
+            color: #061a12;
+        }
+
+        .gp-section {
+            margin-bottom: 10px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(3, 99, 53, 0.1);
+        }
+
+        .dark-mode .gp-section {
+            border-top-color: rgba(219, 141, 13, 0.18);
+        }
+
+        .gp-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            opacity: 0.85;
+        }
+
+        .gp-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .gp-chip {
+            border: 1px solid rgba(3, 99, 53, 0.22);
+            background: rgba(3, 99, 53, 0.06);
+            color: inherit;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease;
+        }
+
+        .dark-mode .gp-chip {
+            border-color: rgba(219, 141, 13, 0.28);
+            background: rgba(219, 141, 13, 0.08);
+        }
+
+        .gp-chip.active {
+            background: #036335;
+            border-color: #036335;
+            color: white;
+        }
+
+        .dark-mode .gp-chip.active {
+            background: #db8d0d;
+            border-color: #db8d0d;
+            color: #061a12;
+        }
+
+        .gp-stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            border: 1px solid rgba(3, 99, 53, 0.22);
+            border-radius: 999px;
+            padding: 2px 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+
+        .dark-mode .gp-stepper {
+            border-color: rgba(219, 141, 13, 0.3);
+        }
+
+        .gp-stepper button {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(3, 99, 53, 0.12);
+            color: inherit;
+            cursor: pointer;
+            font-weight: 700;
+            padding: 0;
+        }
+
+        .dark-mode .gp-stepper button {
+            background: rgba(219, 141, 13, 0.2);
+        }
+
+        .gp-live-pill {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(219, 141, 13, 0.18);
+            color: #9a5f00;
+        }
+
+        .dark-mode .gp-live-pill {
+            color: #fde68a;
+        }
+
+        .gp-drawer-vol {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .gp-drawer-vol .gp-vol-slider {
+            flex: 1;
+            width: auto;
+        }
+
+        .gp-drawer-select {
+            width: 100%;
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(3, 99, 53, 0.25);
+            background: rgba(3, 99, 53, 0.05);
+            color: inherit;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .dark-mode .gp-drawer-select {
+            border-color: rgba(219, 141, 13, 0.35);
+            background: #0c261b;
+            color: #f0fdf4;
+        }
+
+        .gp-quran-prog-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: rgba(3, 99, 53, 0.16);
+            display: flex;
+            justify-content: flex-start;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+
+        .dark-mode .gp-quran-prog-track {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .gp-quran-prog-fill {
+            height: 100%;
+            width: 0%;
+            background: #036335;
+            transition: width 0.25s ease;
+        }
+
+        .dark-mode .gp-quran-prog-fill {
+            background: #db8d0d;
+        }
+
+        .gp-quran-prog-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.74rem;
+            font-weight: 600;
+            opacity: 0.82;
+            margin-bottom: 10px;
+        }
+
+        .gp-chip-danger {
+            border-color: rgba(239, 68, 68, 0.35) !important;
+            background: rgba(239, 68, 68, 0.1) !important;
+            color: #dc2626 !important;
+        }
+
+        .dark-mode .gp-chip-danger {
+            color: #fca5a5 !important;
+            background: rgba(239, 68, 68, 0.2) !important;
+        }
+
+        /* Minimized Floating Mini Pill (zero viewport shrink) */
+        .gp-mini-pill {
+            position: fixed;
+            bottom: calc(36px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+            right: calc(12px + var(--safe-area-inset-right, env(safe-area-inset-right, 0px)));
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: #036335;
+            color: white;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            z-index: 9500;
+            font-size: 0.76rem;
+            font-weight: 700;
+            opacity: 0;
+            transform: scale(0.8);
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0.22s;
+        }
+
+        .dark-mode .gp-mini-pill {
+            background: #db8d0d;
+            color: #061a12;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+
+        .gp-mini-pill.visible {
+            opacity: 1;
+            transform: scale(1);
+            visibility: visible;
+            pointer-events: auto;
+            transition: opacity 0.22s ease, transform 0.22s ease, visibility 0s linear 0s;
+        }
+
+        .gp-mini-eq {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 13px;
+        }
+
+        .gp-mini-eq span {
+            width: 2.5px;
+            height: 5px;
+            background: currentColor;
+            border-radius: 1px;
+        }
+
+        .gp-mini-pill.is-playing .gp-mini-eq span {
+            animation: gpMiniEq 0.9s infinite ease-in-out;
+        }
+
+        .gp-mini-pill.is-playing .gp-mini-eq span:nth-child(2) { animation-delay: -0.3s; }
+        .gp-mini-pill.is-playing .gp-mini-eq span:nth-child(3) { animation-delay: -0.6s; }
+
+        @keyframes gpMiniEq {
+            0%, 100% { height: 4px; }
+            50% { height: 13px; }
         }
 
 
@@ -848,13 +1783,6 @@
         }
 
         @media (orientation: landscape) {
-            .global-player-bar {
-                left: calc(3vw + env(safe-area-inset-left, 0px));
-                right: calc(55vw + env(safe-area-inset-right, 0px));
-                bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-                width: auto;
-            }
-
             #chat-widget-container {
 
                 bottom: calc(7px + env(safe-area-inset-bottom, 0px));
@@ -986,7 +1914,7 @@
                         Quran Radio
                     </a>
                 </li>
-                <li class="tv-hide" id="menu-quran">
+                <li id="menu-quran">
                     <a href="#" onclick="loadContent('assets/files/quran.html', this); return false;">
                         <i class="mdi mdi-book-open-page-variant"></i>
                         Quran
@@ -1122,35 +2050,180 @@
         </div>
     </div>
 
-    <!-- Global Radio Player Bar -->
-    <div class="global-player-bar" id="global-player-bar">
-        <div class="player-info">
-            <div class="player-thumb">
-                <img id="global-player-img" src="" alt="">
+    <!-- Global Audio Player: Expandable Drawer, Docked Bar & Minimized Pill -->
+    <div class="gp-drawer-backdrop" id="gp-drawer-backdrop" onclick="window.GlobalRadio.collapseDrawer()"></div>
+    <div class="gp-drawer" id="gp-drawer" dir="ltr">
+        <div class="gp-drawer-head">
+            <div class="gp-drawer-meta">
+                <p class="gp-drawer-title" id="gp-drawer-title"></p>
+                <p class="gp-drawer-sub" id="gp-drawer-sub"></p>
             </div>
-            <div class="player-text">
-                <span class="player-title" id="global-player-title">Station Name</span>
-                <span class="player-status" id="global-player-status">Playing...</span>
+            <button type="button" class="gp-drawer-open-btn" onclick="window.GlobalRadio.openRadioPage(event)">
+                <i class="mdi mdi-open-in-new"></i> <span id="gp-lbl-open-page">Open Quran Audio</span>
+            </button>
+        </div>
+
+        <div class="gp-seek-wrap gp-surah-only">
+            <input type="range" id="gp-seek-slider" class="gp-seek-slider" min="0" max="1000" value="0" aria-label="Seek">
+            <div class="gp-time-row">
+                <span id="gp-time-cur">0:00</span>
+                <span id="gp-time-dur">0:00</span>
             </div>
         </div>
-        <div class="player-controls">
-            <div class="volume-control">
-                <i id="global-volume-icon" class="mdi mdi-volume-high volume-icon"
-                    onclick="window.GlobalRadio.toggleMute()"></i>
-                <input type="range" id="global-volume-slider" min="0" max="1" step="0.05" value="1">
+
+        <div class="gp-quran-only" id="gp-quran-prog-wrap" style="display:none;">
+            <div class="gp-quran-prog-track"><div class="gp-quran-prog-fill" id="gp-quran-prog-fill"></div></div>
+            <div class="gp-quran-prog-meta">
+                <span id="gp-quran-prog-lbl"></span>
+                <span id="gp-quran-range-lbl"></span>
             </div>
-            <button class="play-btn" onclick="window.GlobalRadio.togglePlayback(event)">
-                <i id="global-main-play-icon" class="mdi mdi-pause"></i>
-            </button>
-            <button class="close-btn" onclick="window.GlobalRadio.closeRadio()">
-                <i class="mdi mdi-close"></i>
-            </button>
+        </div>
+
+        <div class="gp-transport-row gp-track-only">
+            <button type="button" class="gp-skip-btn gp-surah-only" onclick="window.GlobalRadio.seekBy(-15)"><span id="gp-back15-lbl">-15s</span></button>
+            <button type="button" class="gp-icon-btn gp-skip-prev" id="gp-drawer-prev" onclick="window.GlobalRadio.prevTrack()" title="Previous"><i class="mdi mdi-skip-previous"></i></button>
+            <button type="button" class="gp-drawer-play-btn" id="gp-drawer-play" onclick="window.GlobalRadio.togglePlayback(event)" title="Play / Pause"><i id="gp-drawer-play-icon" class="mdi mdi-pause"></i></button>
+            <button type="button" class="gp-icon-btn gp-skip-next" id="gp-drawer-next" onclick="window.GlobalRadio.nextTrack()" title="Next"><i class="mdi mdi-skip-next"></i></button>
+            <button type="button" class="gp-skip-btn gp-surah-only" onclick="window.GlobalRadio.seekBy(15)"><span id="gp-fwd15-lbl">+15s</span></button>
+        </div>
+
+        <div class="gp-section gp-quran-only" style="display:none;">
+            <div class="gp-section-head">
+                <span id="gp-lbl-reciter">Reciter</span>
+            </div>
+            <select id="gp-quran-reciter-select" class="gp-drawer-select" aria-label="Reciter"></select>
+        </div>
+
+        <div class="gp-section gp-track-only">
+            <div class="gp-section-head">
+                <span id="gp-lbl-speed">Speed</span>
+            </div>
+            <div class="gp-chip-row">
+                <button type="button" class="gp-chip gp-speed-chip" data-speed="0.75" onclick="window.GlobalRadio.setPlaybackRate(0.75)">0.75×</button>
+                <button type="button" class="gp-chip gp-speed-chip active" data-speed="1" onclick="window.GlobalRadio.setPlaybackRate(1)">1×</button>
+                <button type="button" class="gp-chip gp-speed-chip" data-speed="1.25" onclick="window.GlobalRadio.setPlaybackRate(1.25)">1.25×</button>
+                <button type="button" class="gp-chip gp-speed-chip" data-speed="1.5" onclick="window.GlobalRadio.setPlaybackRate(1.5)">1.5×</button>
+                <button type="button" class="gp-chip gp-speed-chip" data-speed="1.75" onclick="window.GlobalRadio.setPlaybackRate(1.75)">1.75×</button>
+                <button type="button" class="gp-chip gp-speed-chip" data-speed="2" onclick="window.GlobalRadio.setPlaybackRate(2)">2×</button>
+            </div>
+        </div>
+
+        <div class="gp-section gp-track-only">
+            <div class="gp-section-head">
+                <span id="gp-lbl-repeat">Repeat</span>
+                <span class="gp-live-pill" id="gp-rep-live-badge" style="display:none;"></span>
+            </div>
+            <div class="gp-chip-row">
+                <button type="button" class="gp-chip gp-rep-chip active" id="gp-btn-rep-off" data-repeat="1" onclick="window.GlobalRadio.setRepeatTarget(1)">Off</button>
+                <button type="button" class="gp-chip gp-rep-chip" data-repeat="2" onclick="window.GlobalRadio.setRepeatTarget(2)">2×</button>
+                <button type="button" class="gp-chip gp-rep-chip" data-repeat="3" onclick="window.GlobalRadio.setRepeatTarget(3)">3×</button>
+                <button type="button" class="gp-chip gp-rep-chip" data-repeat="5" onclick="window.GlobalRadio.setRepeatTarget(5)">5×</button>
+                <button type="button" class="gp-chip gp-rep-chip" data-repeat="10" onclick="window.GlobalRadio.setRepeatTarget(10)">10×</button>
+                <button type="button" class="gp-chip gp-rep-chip" id="gp-btn-rep-loop" data-repeat="0" onclick="window.GlobalRadio.setRepeatTarget(0)">Loop</button>
+                <span class="gp-stepper">
+                    <button type="button" id="gp-rep-dec" aria-label="Decrease repeat">−</button>
+                    <span id="gp-rep-custom-val">1×</span>
+                    <button type="button" id="gp-rep-inc" aria-label="Increase repeat">+</button>
+                </span>
+            </div>
+            <div class="gp-chip-row" style="margin-top:8px;">
+                <button type="button" class="gp-chip active" id="gp-autonext-btn" onclick="window.GlobalRadio.setAutoAdvance(!window.GlobalRadio.autoAdvance)">
+                    <i class="mdi mdi-skip-next-circle-outline"></i> <span id="gp-lbl-autonext">Auto-Next Surah</span>
+                </button>
+                <button type="button" class="gp-chip gp-quran-only" id="gp-open-range-btn" style="display:none;" onclick="window.GlobalRadio.openRangeModal()">
+                    <i class="mdi mdi-select-group"></i> <span id="gp-lbl-range">Range Recitation</span>
+                </button>
+                <button type="button" class="gp-chip gp-chip-danger gp-quran-only" id="gp-stop-range-btn" style="display:none;" onclick="window.GlobalRadio.stopQuranRange()">
+                    <i class="mdi mdi-stop-circle-outline"></i> <span id="gp-lbl-stop-range">Stop Range</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="gp-section">
+            <div class="gp-section-head">
+                <span id="gp-lbl-sleep">Sleep Timer</span>
+                <span class="gp-live-pill" id="gp-sleep-live-badge" style="display:none;"></span>
+            </div>
+            <div class="gp-chip-row">
+                <button type="button" class="gp-chip gp-sleep-chip active" id="gp-btn-sleep-off" data-sleep-mode="off" data-sleep-min="0" onclick="window.GlobalRadio.setSleepTimer('off', 0)">Off</button>
+                <button type="button" class="gp-chip gp-sleep-chip" data-sleep-mode="minutes" data-sleep-min="15" onclick="window.GlobalRadio.setSleepTimer('minutes', 15)">15m</button>
+                <button type="button" class="gp-chip gp-sleep-chip" data-sleep-mode="minutes" data-sleep-min="30" onclick="window.GlobalRadio.setSleepTimer('minutes', 30)">30m</button>
+                <button type="button" class="gp-chip gp-sleep-chip" data-sleep-mode="minutes" data-sleep-min="45" onclick="window.GlobalRadio.setSleepTimer('minutes', 45)">45m</button>
+                <button type="button" class="gp-chip gp-sleep-chip" data-sleep-mode="minutes" data-sleep-min="60" onclick="window.GlobalRadio.setSleepTimer('minutes', 60)">60m</button>
+                <button type="button" class="gp-chip gp-sleep-chip gp-track-only" id="gp-btn-sleep-end" data-sleep-mode="end_of_surah" data-sleep-min="0" onclick="window.GlobalRadio.setSleepTimer('end_of_surah', 0)">End of Surah</button>
+            </div>
+            <div class="gp-drawer-vol">
+                <i class="mdi mdi-volume-high gp-vol-icon" onclick="window.GlobalRadio.toggleMute()"></i>
+                <input type="range" class="gp-vol-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            </div>
         </div>
     </div>
+
+    <div class="gp-quick-reciter-menu" id="gp-quick-reciter-menu" dir="ltr" role="listbox" aria-label="Select Reciter"></div>
+
+    <div class="global-player-bar" id="global-player-bar" dir="ltr">
+        <button type="button" class="gp-expand-tab" id="gp-expand-btn" onclick="window.GlobalRadio.toggleExpand(event)" title="Expand Controls" aria-label="Expand Controls">
+            <i id="gp-expand-icon" class="mdi mdi-chevron-up"></i>
+        </button>
+        <div class="gp-progress-track"><div class="gp-progress-line" id="gp-progress-line"></div></div>
+        <div class="player-info" onclick="window.GlobalRadio.toggleExpand(event)">
+            <div class="player-thumb">
+                <img id="global-player-img" src="" alt="" style="display:none;">
+                <i id="gp-thumb-icon" class="mdi mdi-radio"></i>
+            </div>
+            <div class="player-text">
+                <div class="player-title-row">
+                    <span class="player-title" id="global-player-title"></span>
+                    <span class="gp-meta-badges" id="gp-meta-badges" style="display:none;"></span>
+                </div>
+                <div class="gp-sub-row">
+                    <button type="button" class="gp-bar-reciter-btn gp-quran-only" id="gp-bar-reciter-btn" onclick="window.GlobalRadio.toggleQuickReciterMenu(event)" title="Select Reciter" aria-label="Select Reciter" aria-expanded="false">
+                        <i class="mdi mdi-microphone-outline"></i>
+                        <span id="gp-bar-reciter-name"></span>
+                        <i class="mdi mdi-chevron-down gp-bar-reciter-chev"></i>
+                    </button>
+                    <span class="player-status" id="global-player-status"></span>
+                </div>
+            </div>
+        </div>
+        <div class="gp-media-controls">
+            <button type="button" class="gp-icon-btn gp-skip-prev gp-track-only" id="gp-prev-btn" onclick="window.GlobalRadio.prevTrack()" title="Previous">
+                <i class="mdi mdi-skip-previous"></i>
+            </button>
+            <button type="button" class="play-btn" id="gp-play-btn" onclick="window.GlobalRadio.togglePlayback(event)" title="Play / Pause">
+                <i id="global-main-play-icon" class="mdi mdi-pause"></i>
+            </button>
+            <button type="button" class="gp-icon-btn gp-skip-next gp-track-only" id="gp-next-btn" onclick="window.GlobalRadio.nextTrack()" title="Next">
+                <i class="mdi mdi-skip-next"></i>
+            </button>
+        </div>
+        <div class="gp-end-controls">
+            <div class="volume-control">
+                <i id="global-volume-icon" class="mdi mdi-volume-high gp-vol-icon"
+                    onclick="window.GlobalRadio.toggleMute()"></i>
+                <input type="range" id="global-volume-slider" class="gp-vol-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume">
+            </div>
+            <div class="gp-win-actions">
+                <button type="button" class="gp-win-btn" id="gp-min-btn" onclick="window.GlobalRadio.minimize(event)" title="Minimize" aria-label="Minimize">
+                    <i class="mdi mdi-minus"></i>
+                </button>
+                <button type="button" class="gp-win-btn gp-win-close" id="gp-close-btn" onclick="window.GlobalRadio.closeRadio()" title="Stop &amp; Close" aria-label="Stop and Close">
+                    <i class="mdi mdi-close"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button type="button" class="gp-mini-pill" id="gp-mini-pill" onclick="window.GlobalRadio.restore(event)" title="Show Player Bar">
+        <span class="gp-mini-eq"><span></span><span></span><span></span></span>
+        <i class="mdi mdi-headphones"></i>
+    </button>
+
     <audio id="global-radio-player" preload="none"></audio>
+    <audio id="global-radio-buffer" preload="none"></audio>
     <script src="assets/js/global-radio.js"></script>
 
-    <!-- AI Chatbot Widget -->
+    <!-- AI Chatbot Widget (Disabled due to pollinations.ai issues)
     <div id="chat-widget-container">
         <div id="chat-hint">Assalamu Alaikum! 👋</div>
         <button id="chatbot-fab" onclick="window.toggleChatbot()" aria-label="Open AI Assistant">
@@ -1214,6 +2287,7 @@
         </div>
     </div>
     <script src="assets/js/chatbot.js"></script>
+    -->
 
 
     <script src="version.js"></script>
@@ -1365,19 +2439,72 @@
                 }
 
                 // Get safe area insets from the SafeArea plugin and set as CSS variables
+                // on BOTH the parent document and the active #main-iframe document
                 if (window.Capacitor.Plugins.SafeArea) {
-                    var applySafeAreaInsets = function (insets) {
-                        for (var key in insets) {
-                            document.documentElement.style.setProperty(
-                                '--safe-area-inset-' + key, insets[key] + 'px'
-                            );
-                        }
+                    window._safeAreaInsets = window._safeAreaInsets || null;
+
+                    var applySafeAreaToIframe = function () {
+                        var iframe = document.getElementById('main-iframe');
+                        if (!iframe) return;
+                        try {
+                            var idoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+                            if (!idoc || !idoc.documentElement) return;
+                            var dirs = ['top', 'right', 'bottom', 'left'];
+                            for (var i = 0; i < dirs.length; i++) {
+                                var dir = dirs[i];
+                                var val = (window._safeAreaInsets && typeof window._safeAreaInsets[dir] === 'number')
+                                    ? (window._safeAreaInsets[dir] + 'px')
+                                    : document.documentElement.style.getPropertyValue('--safe-area-inset-' + dir);
+                                if (val) {
+                                    idoc.documentElement.style.setProperty('--safe-area-inset-' + dir, val);
+                                }
+                            }
+                        } catch (e) { /* cross-origin or iframe not ready */ }
                     };
-                    window.Capacitor.Plugins.SafeArea.getSafeAreaInsets().then(function (data) {
-                        applySafeAreaInsets(data.insets);
-                    }).catch(function (e) { console.log('SafeArea error:', e); });
+                    window.applySafeAreaToIframe = applySafeAreaToIframe;
+
+                    var applySafeAreaInsets = function (insets) {
+                        if (!insets || typeof insets !== 'object') return;
+                        window._safeAreaInsets = insets;
+                        for (var key in insets) {
+                            if (Object.prototype.hasOwnProperty.call(insets, key)) {
+                                document.documentElement.style.setProperty(
+                                    '--safe-area-inset-' + key, insets[key] + 'px'
+                                );
+                            }
+                        }
+                        applySafeAreaToIframe();
+                    };
+
+                    var refreshSafeAreaInsets = function () {
+                        window.Capacitor.Plugins.SafeArea.getSafeAreaInsets().then(function (data) {
+                            if (data && data.insets) applySafeAreaInsets(data.insets);
+                        }).catch(function (e) { console.log('SafeArea error:', e); });
+                    };
+
+                    refreshSafeAreaInsets();
                     window.Capacitor.Plugins.SafeArea.addListener('safeAreaChanged', function (data) {
-                        applySafeAreaInsets(data.insets);
+                        if (data && data.insets) applySafeAreaInsets(data.insets);
+                    });
+
+                    // Re-apply whenever #main-iframe finishes loading a page (covers cold start race)
+                    var mainIframeEl = document.getElementById('main-iframe');
+                    if (mainIframeEl) {
+                        mainIframeEl.addEventListener('load', applySafeAreaToIframe);
+                    }
+
+                    // Re-sync insets when returning from background after a long idle
+                    if (window.Capacitor.Plugins.App) {
+                        window.Capacitor.Plugins.App.addListener('appStateChange', function (state) {
+                            if (state && state.isActive) {
+                                refreshSafeAreaInsets();
+                            }
+                        });
+                    }
+                    document.addEventListener('visibilitychange', function () {
+                        if (document.visibilityState === 'visible') {
+                            refreshSafeAreaInsets();
+                        }
                     });
                 }
 
@@ -1391,6 +2518,23 @@
                         if (sidebar.classList.contains('open')) {
                             toggleMenu(false);
                             return;
+                        }
+
+                        // If floating quick reciter menu or expanded audio controls drawer is open, close it first
+                        if (window.GlobalRadio && typeof window.GlobalRadio.isQuickReciterOpen === 'function' && window.GlobalRadio.isQuickReciterOpen()) {
+                            window.GlobalRadio.closeQuickReciterMenu();
+                            return;
+                        }
+                        if (window.GlobalRadio && typeof window.GlobalRadio.isExpanded === 'function' && window.GlobalRadio.isExpanded()) {
+                            window.GlobalRadio.collapseDrawer();
+                            return;
+                        }
+
+                        // Check if the subpage iframe can handle the back button internally first
+                        if (iframe && iframe.contentWindow && typeof iframe.contentWindow.handleBackButton === 'function') {
+                            if (iframe.contentWindow.handleBackButton()) {
+                                return;
+                            }
                         }
 
                         // Check if we are not on the default page (Prayer Schedule)
@@ -1436,6 +2580,156 @@
                     });
             });
         }
+    </script>
+    <script>
+        /* ── Auto-Hide Chrome Controller (Menu Button & Notification Bell) ──
+         * Syncs <html data-ui-idle="true|false"> across parent and active iframe.
+         * Configurable via Settings (localStorage: "uiAutoHideSeconds", default 10, 0 = Never).
+         * Keeps elements focusable (opacity: 0; pointer-events: none) for Android TV D-Pad.
+         */
+        (function () {
+            'use strict';
+
+            var STORAGE_KEY = 'uiAutoHideSeconds';
+            var DEFAULT_SECONDS = 10;
+            var idleTimer = null;
+            var isIdle = false;
+            var lastMoveAt = 0;
+
+            function getTimeoutSeconds() {
+                try {
+                    var raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw === null || raw === '') return DEFAULT_SECONDS;
+                    var parsed = parseInt(raw, 10);
+                    if (isNaN(parsed) || parsed < 0) return DEFAULT_SECONDS;
+                    // Cap to 3600s so secs * 1000 can never overflow 32-bit setTimeout delay into a 1ms busy-loop
+                    return Math.min(3600, parsed);
+                } catch (e) {
+                    return DEFAULT_SECONDS;
+                }
+            }
+
+            function getIframeDoc() {
+                try {
+                    var iframe = document.getElementById('main-iframe');
+                    if (iframe && iframe.contentDocument) return iframe.contentDocument;
+                } catch (e) { /* cross-origin iframe */ }
+                return null;
+            }
+
+            function isPaused() {
+                var sidebar = document.getElementById('sidebar');
+                if (sidebar && sidebar.classList.contains('open')) return true;
+
+                var idoc = getIframeDoc();
+                if (idoc) {
+                    var notifModal = idoc.getElementById('notif-modal-overlay');
+                    if (notifModal && notifModal.classList.contains('open')) return true;
+                    var iqOverlay = idoc.getElementById('iqamah-fullscreen');
+                    if (iqOverlay && iqOverlay.classList.contains('active')) return true;
+                }
+                return false;
+            }
+
+            function applyIdleState(nextIdle) {
+                isIdle = nextIdle;
+                var val = nextIdle ? 'true' : 'false';
+                document.documentElement.setAttribute('data-ui-idle', val);
+                var idoc = getIframeDoc();
+                if (idoc && idoc.documentElement) {
+                    idoc.documentElement.setAttribute('data-ui-idle', val);
+                }
+            }
+
+            function scheduleHide() {
+                if (idleTimer) {
+                    clearTimeout(idleTimer);
+                    idleTimer = null;
+                }
+                var secs = getTimeoutSeconds();
+                if (secs === 0) {
+                    applyIdleState(false);
+                    return;
+                }
+                idleTimer = setTimeout(function () {
+                    if (isPaused()) {
+                        scheduleHide();
+                        return;
+                    }
+                    applyIdleState(true);
+                }, secs * 1000);
+            }
+
+            function wakeUiChrome() {
+                if (isIdle || document.documentElement.getAttribute('data-ui-idle') !== 'false') {
+                    applyIdleState(false);
+                }
+                scheduleHide();
+            }
+
+            function onMouseMove() {
+                var nowMs = Date.now();
+                if (nowMs - lastMoveAt < 250) return;
+                lastMoveAt = nowMs;
+                wakeUiChrome();
+            }
+
+            function attachActivityListeners(doc) {
+                if (!doc || doc._uiIdleWired) return;
+                doc._uiIdleWired = true;
+                var opts = { passive: true, capture: true };
+                doc.addEventListener('pointerdown', wakeUiChrome, opts);
+                doc.addEventListener('touchstart', wakeUiChrome, opts);
+                doc.addEventListener('click', wakeUiChrome, opts);
+                doc.addEventListener('keydown', wakeUiChrome, true);
+                doc.addEventListener('wheel', wakeUiChrome, opts);
+                doc.addEventListener('mousemove', onMouseMove, opts);
+            }
+
+            function attachIframeListeners() {
+                var idoc = getIframeDoc();
+                if (!idoc) return;
+                attachActivityListeners(idoc);
+                if (idoc.documentElement) {
+                    idoc.documentElement.setAttribute('data-ui-idle', isIdle ? 'true' : 'false');
+                }
+            }
+
+            function init() {
+                attachActivityListeners(document);
+
+                var menuBtn = document.querySelector('.menu-btn');
+                if (menuBtn) {
+                    menuBtn.addEventListener('focus', wakeUiChrome);
+                }
+
+                var iframe = document.getElementById('main-iframe');
+                if (iframe) {
+                    iframe.addEventListener('load', function () {
+                        attachIframeListeners();
+                        wakeUiChrome();
+                    });
+                    attachIframeListeners();
+                }
+
+                window.addEventListener('storage', function (e) {
+                    if (e.key === STORAGE_KEY) {
+                        wakeUiChrome();
+                    }
+                });
+
+                wakeUiChrome();
+            }
+
+            window.wakeUiChrome = wakeUiChrome;
+            window.updateUiAutoHideSetting = wakeUiChrome;
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
     </script>
 </body>
 

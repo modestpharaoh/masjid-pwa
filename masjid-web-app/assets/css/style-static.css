@@ -133,12 +133,13 @@ body {
 .page-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: clamp(6px, 1.5vw, 10px);
     color: var(--primary-green);
-    font-size: 1.5rem;
+    font-size: clamp(1.1rem, 4.5vw, 1.5rem);
     margin: 0;
     text-align: left;
-    padding-left: 3em;
+    padding-left: clamp(3.5rem, 8vw, 4.5rem);
+    white-space: nowrap;
 }
 
 .btn-icon {
@@ -547,7 +548,7 @@ select:focus,
     justify-content: space-between;
     flex-shrink: 0;
     width: 100%;
-    padding: 25px 0.5em 12px 3em;
+    padding: 25px 0.5em 12px clamp(3.5rem, 8vw, 4.5rem);
     border-bottom: 1px solid rgba(var(--primary-green-rgb), 0.1);
     background: var(--bg-color);
     z-index: 20;

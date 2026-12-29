@@ -35,16 +35,16 @@
         .donate-intro {
             color: var(--text-primary);
             line-height: 1.6;
-            margin-bottom: 24px;
+            margin-bottom: clamp(12px, 3.5vh, 24px);
             text-align: left;
-            font-size: 0.95rem;
+            font-size: clamp(0.85rem, 2.5vw, 0.95rem);
         }
 
         .donate-card {
             background: rgba(255, 255, 255, 0.4);
             border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 20px;
+            padding: clamp(12px, 3.5vw, 24px);
+            margin-bottom: clamp(12px, 3vh, 20px);
             border: 1px solid rgba(3, 99, 53, 0.08);
             text-align: left;
         }
@@ -52,19 +52,19 @@
         .donate-card-title {
             color: var(--primary-green);
             font-weight: 700;
-            font-size: 1.2rem;
-            margin-bottom: 16px;
+            font-size: clamp(1.0rem, 4.2vw, 1.2rem);
+            margin-bottom: clamp(10px, 2.5vh, 16px);
             display: flex;
             align-items: center;
             gap: 8px;
             border-bottom: 1px solid rgba(3, 99, 53, 0.1);
-            padding-bottom: 12px;
+            padding-bottom: clamp(8px, 1.5vh, 12px);
         }
 
         .bank-details {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 16px;
+            gap: clamp(10px, 2.5vh, 16px);
         }
 
         .bank-detail-item {
@@ -73,7 +73,7 @@
         }
 
         .bank-detail-label {
-            font-size: 0.8rem;
+            font-size: clamp(0.7rem, 2vw, 0.8rem);
             color: var(--text-secondary);
             font-weight: 600;
             text-transform: uppercase;
@@ -82,11 +82,11 @@
 
         .bank-detail-value {
             font-family: inherit;
-            font-size: 1.1rem;
+            font-size: clamp(0.85rem, 2.5vw, 1.05rem);
             color: var(--text-primary);
             font-weight: 600;
             background: rgba(255, 255, 255, 0.7);
-            padding: 10px 14px;
+            padding: clamp(6px, 1.2vh, 10px) clamp(8px, 2vw, 14px);
             border-radius: 8px;
             border: 1px dashed rgba(3, 99, 53, 0.3);
             margin-top: 6px;
@@ -98,7 +98,7 @@
 
         .bank-detail-value.mono {
             font-family: monospace;
-            font-size: 1.2rem;
+            font-size: clamp(0.9rem, 2.8vw, 1.15rem);
             letter-spacing: 1px;
         }
 
@@ -107,13 +107,13 @@
             border: none;
             color: var(--primary-gold);
             cursor: pointer;
-            padding: 8px;
+            padding: clamp(4px, 1vh, 8px);
             display: inline-flex;
             align-items: center;
             justify-content: center;
             border-radius: 8px;
             transition: all 0.2s;
-            margin-left: 12px;
+            margin-left: clamp(4px, 1.5vw, 12px);
             flex-shrink: 0;
         }
 
@@ -126,129 +126,75 @@
         }
 
         .donate-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            margin-top: 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: clamp(10px, 2.5vh, 14px);
+            margin-top: clamp(12px, 2.5vh, 18px);
         }
 
         .btn-donate {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 12px;
-            padding: 16px;
+            gap: 10px;
+            padding: clamp(12px, 2.2vh, 16px) 18px;
             border-radius: 12px;
-            font-size: 1.1rem;
+            font-size: clamp(0.95rem, 3.2vw, 1.05rem);
             font-weight: 600;
             text-decoration: none;
             color: white;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
         }
 
         .btn-donate:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-donate .brand-logo {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            display: block;
+        }
+
+        .btn-donate .ext-icon {
+            font-size: 0.95rem;
+            opacity: 0.78;
+            margin-left: 2px;
         }
 
         .btn-sumup {
-            background: linear-gradient(135deg, var(--primary-green), #0a8a4e);
+            background: linear-gradient(135deg, #0b0d10, #232830);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        .dark-mode .btn-sumup {
+            background: linear-gradient(135deg, #050709, #1b2028);
+            border-color: rgba(255, 255, 255, 0.24);
         }
 
         .btn-paypal {
-            background: linear-gradient(135deg, #003087, #0079C1);
+            background: linear-gradient(135deg, #003087, #0070ba);
+            border: 1px solid rgba(255, 255, 255, 0.12);
         }
 
-        .donate-tabs {
-            display: flex;
-            gap: 0;
-            margin-bottom: 20px;
-            border-radius: 10px;
-            overflow: hidden;
-            border: 1px solid rgba(3, 99, 53, 0.15);
-        }
-
-        .donate-tab {
-            flex: 1;
-            padding: 12px 8px;
-            text-align: center;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.95rem;
-            background: rgba(255, 255, 255, 0.5);
+        .online-donate-desc {
             color: var(--text-secondary);
-            border: none;
-            font-family: inherit;
-            transition: all 0.2s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .donate-tab.active {
-            background: var(--primary-green);
-            color: white;
-        }
-
-        .donate-tab:not(.active):hover {
-            background: rgba(3, 99, 53, 0.08);
-        }
-
-        .tab-content {
-            display: none;
-        }
-
-        .tab-content.active {
-            display: block;
-        }
-
-        .sumup-scroll-wrapper {
-            width: 100%;
-            height: 450px;
-            border-radius: 12px;
-            overflow-y: scroll;
-            scrollbar-width: none;
-            /* Firefox */
-            -ms-overflow-style: none;
-            /* IE/Edge */
-        }
-
-        .sumup-scroll-wrapper::-webkit-scrollbar {
-            display: none;
-            /* Chrome/Safari */
-        }
-
-        .sumup-embed {
-            width: 100%;
-            height: 1500px;
-            border: none;
-            background: white;
-            display: block;
-        }
-
-
-
-        .paypal-info {
-            text-align: center;
-            padding: 24px 16px;
-        }
-
-        .paypal-info p {
-            color: var(--text-secondary);
-            font-size: 0.95rem;
+            font-size: clamp(0.85rem, 2.5vw, 0.95rem);
             line-height: 1.5;
-            margin-bottom: 20px;
+            margin: 0 0 clamp(10px, 2vh, 14px) 0;
+            text-align: center;
         }
 
         .info-note {
-            font-size: 0.85rem;
+            font-size: clamp(0.75rem, 1.8vw, 0.85rem);
             color: var(--primary-green);
             background: rgba(3, 99, 53, 0.08);
-            padding: 12px 16px;
+            padding: clamp(8px, 1.5vh, 12px) clamp(10px, 2vw, 16px);
             border-radius: 10px;
-            margin-bottom: 24px;
+            margin-bottom: clamp(15px, 3.5vh, 24px);
             line-height: 1.5;
             border-left: 4px solid var(--primary-green);
             display: flex;
@@ -277,22 +223,6 @@
         .dark-mode .bank-detail-value {
             background: rgba(0, 0, 0, 0.3);
             border-color: rgba(219, 141, 13, 0.4);
-        }
-
-        .dark-mode .donate-tab {
-            background: rgba(6, 30, 20, 0.6);
-            color: var(--text-secondary);
-        }
-
-        .dark-mode .donate-tab.active {
-            background: var(--primary-gold);
-            color: #08100c;
-        }
-
-        .dark-mode .sumup-embed {
-            background: #fff;
-            /* Keep embed white for readability of SumUp UI */
-            filter: brightness(0.9);
         }
     </style>
 </head>
@@ -399,44 +329,31 @@
                 </div>
             </div>
 
-            <div class="donate-card">
+            <div class="donate-card" id="online-donations-card">
                 <div class="donate-card-title">
                     <i class="mdi mdi-credit-card-outline"></i> Online Donations
                 </div>
-
-                <div class="donate-tabs">
-                    <button class="donate-tab active" onclick="switchTab('card')">
-                        <i class="mdi mdi-credit-card"></i> Card/SumUp
-                    </button>
-                    <button class="donate-tab" onclick="switchTab('paypal')">
-                        <i class="mdi mdi-paypal"></i> PayPal
-                    </button>
-                </div>
-
-                <!-- Card Tab: Embedded SumUp -->
-                <div id="tab-card" class="tab-content active">
-                    <div class="info-note">
-                        <i class="mdi mdi-information-outline"></i>
-                        <span>Having trouble? <a href="#" target="_blank" id="sumup-fallback">Click here to open in a
-                                new tab.</a>
-                        </span>
-                    </div>
-                    <div class="sumup-scroll-wrapper">
-                        <iframe class="sumup-embed" src="about:blank" scrolling="no" loading="lazy" allow="payment"
-                            title="Donate via Card"></iframe>
-                    </div>
-                </div>
-
-                <!-- PayPal Tab: External Link -->
-                <div id="tab-paypal" class="tab-content">
-                    <div class="paypal-info">
-                        <i class="mdi mdi-paypal" style="font-size: 48px; color: #003087;"></i>
-                        <p>PayPal donations are processed securely on PayPal's website. Tap the button below to proceed.
-                        </p>
-                        <a href="#" target="_blank" class="btn-donate btn-paypal">
-                            <i class="mdi mdi-open-in-new"></i> Donate via PayPal
-                        </a>
-                    </div>
+                <p class="online-donate-desc">
+                    Online donations are processed securely on our payment partners' websites. Choose a method below to proceed.
+                </p>
+                <div class="donate-buttons">
+                    <a href="#" target="_blank" rel="noopener noreferrer" id="btn-sumup" class="btn-donate btn-sumup">
+                        <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="1.5" y="1.5" width="21" height="21" rx="5" fill="#ffffff" />
+                            <path d="M13.3 5.7c-.5-.5-1.4-.5-1.9 0L6.7 10.4c-.5.5-.5 1.4 0 1.9l2.4 2.4c.5.5 1.4.5 1.9 0l4.7-4.7c.5-.5.5-1.4 0-1.9l-2.4-2.4z" fill="#0b0d10" />
+                            <path d="M17.3 11.7l-2.4-2.4c-.5-.5-1.4-.5-1.9 0l-4.7 4.7c-.5.5-.5 1.4 0 1.9l2.4 2.4c.5.5 1.4.5 1.9 0l4.7-4.7c.5-.5.5-1.4 0-1.9z" fill="#0b0d10" opacity="0.65" />
+                        </svg>
+                        <span>Donate via SumUp</span>
+                        <i class="mdi mdi-open-in-new ext-icon"></i>
+                    </a>
+                    <a href="#" target="_blank" rel="noopener noreferrer" id="btn-paypal" class="btn-donate btn-paypal">
+                        <svg class="brand-logo" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#ffffff" d="M8.9 19.8H6.1c-.4 0-.7-.4-.6-.8l2.1-13.2c.1-.5.5-.8 1-.8h5.2c2.5 0 4.2 1.2 3.8 3.6-.4 2.8-2.3 4.3-5.1 4.3h-1.8l-.9 5.9c-.1.5-.5 1-1 1z" />
+                            <path fill="#79d2ff" d="M11.6 21.2H9.3c-.4 0-.6-.3-.6-.7l1.6-9.8c.1-.4.4-.7.9-.7h3.8c2.2 0 3.7 1 3.3 3.2-.4 2.4-2 3.8-4.5 3.8h-1.5l-.6 3.5c-.1.4-.4.7-.9.7z" />
+                        </svg>
+                        <span>Donate via PayPal</span>
+                        <i class="mdi mdi-open-in-new ext-icon"></i>
+                    </a>
                 </div>
             </div>
 
@@ -466,7 +383,7 @@
             }
 
             // Update Donation URLs
-            const onlineSection = document.querySelector('.donate-card:has(.mdi-credit-card-outline)');
+            const onlineSection = document.getElementById('online-donations-card');
             const hasSumUp = config.masjidDonationSumUpUrl && config.masjidDonationSumUpUrl.trim();
             const hasPayPal = config.masjidDonationPayPalUrl && config.masjidDonationPayPalUrl.trim();
 
@@ -474,38 +391,16 @@
                 if (!hasSumUp && !hasPayPal) {
                     onlineSection.style.display = 'none';
                 } else {
-                    // Update SumUp
-                    const sumupTab = document.querySelector('.donate-tab:has(.mdi-credit-card)');
-                    const sumupContent = document.getElementById('tab-card');
-                    if (!hasSumUp) {
-                        if (sumupTab) sumupTab.style.display = 'none';
-                        if (sumupContent) sumupContent.style.display = 'none';
-                        // Switch to PayPal if SumUp is hidden
-                        switchTab('paypal');
-                    } else {
-                        const sumupEmbed = document.querySelector('.sumup-embed');
-                        if (sumupEmbed) sumupEmbed.src = config.masjidDonationSumUpUrl;
-                        const sumupLink = document.getElementById('sumup-fallback');
-                        if (sumupLink) sumupLink.href = config.masjidDonationSumUpUrl;
+                    const sumupLink = document.getElementById('btn-sumup');
+                    if (sumupLink) {
+                        if (hasSumUp) sumupLink.href = config.masjidDonationSumUpUrl.trim();
+                        else sumupLink.style.display = 'none';
                     }
 
-                    // Update PayPal
-                    const paypalTab = document.querySelector('.donate-tab:has(.mdi-paypal)');
-                    const paypalContent = document.getElementById('tab-paypal');
-                    if (!hasPayPal) {
-                        if (paypalTab) paypalTab.style.display = 'none';
-                        if (paypalContent) paypalContent.style.display = 'none';
-                        // Keep Card active if PayPal is hidden
-                        switchTab('card');
-                    } else {
-                        const paypalLink = document.querySelector('.btn-paypal');
-                        if (paypalLink) paypalLink.href = config.masjidDonationPayPalUrl;
-                    }
-
-                    // If only one is present, hide the tabs bar
-                    if (!hasSumUp || !hasPayPal) {
-                        const tabsBar = document.querySelector('.donate-tabs');
-                        if (tabsBar) tabsBar.style.display = 'none';
+                    const paypalLink = document.getElementById('btn-paypal');
+                    if (paypalLink) {
+                        if (hasPayPal) paypalLink.href = config.masjidDonationPayPalUrl.trim();
+                        else paypalLink.style.display = 'none';
                     }
                 }
             }
@@ -556,19 +451,6 @@
             }).catch(err => {
                 console.error('Failed to copy text: ', err);
             });
-        }
-
-        function switchTab(tab) {
-            document.querySelectorAll('.donate-tab').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-            if (tab === 'card') {
-                document.querySelector('.donate-tab:first-child').classList.add('active');
-                document.getElementById('tab-card').classList.add('active');
-            } else {
-                document.querySelector('.donate-tab:last-child').classList.add('active');
-                document.getElementById('tab-paypal').classList.add('active');
-            }
         }
     </script>
 </body>

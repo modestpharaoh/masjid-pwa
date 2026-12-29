@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+        H-3 fix: Restrict paths to specific subdirectories only.
+        Avoid path="." (entire directory) to minimise what FileProvider can expose.
+        The tts_audio/ folder (synthesised prayer WAVs) must NOT be shareable.
+    -->
+    <external-path name="my_images" path="Pictures/" />
+    <cache-path name="my_cache_images" path="images/" />
+    <cache-path name="masjid_exports" path="exports/" />
+</paths>

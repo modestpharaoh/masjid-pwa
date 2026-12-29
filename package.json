@@ -1,0 +1,51 @@
+{
+  "name": "masjid-pwa",
+  "version": "11.30.0",
+  "private": true,
+  "description": "White-label Masjid Progressive Web App (PWA) & Capacitor Android App",
+  "scripts": {
+    "test": "node scripts/ci-validate-pwa.js",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android"
+  },
+  "keywords": [
+    "masjid",
+    "pwa",
+    "prayer-times",
+    "quran",
+    "capacitor",
+    "android",
+    "android-auto"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.4",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/cli": "^8.3.4",
+    "@capacitor/core": "^8.3.4",
+    "@capacitor/filesystem": "^8.1.2",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/local-notifications": "^8.2.0",
+    "@capacitor/share": "^8.0.1",
+    "@capacitor/status-bar": "^8.0.2",
+    "capacitor-plugin-safe-area": "^5.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5"
+  },
+  "overrides": {
+    "tar": "^7.5.15",
+    "@xmldom/xmldom": "^0.8.13",
+    "@capacitor/assets": {
+      "@capacitor/cli": "$@capacitor/cli",
+      "minimatch": "^3.1.4"
+    },
+    "@trapezedev/project": {
+      "minimatch": "^3.1.4"
+    }
+  }
+}

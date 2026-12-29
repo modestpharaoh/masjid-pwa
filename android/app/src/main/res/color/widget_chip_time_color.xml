@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Active State (mapped to disabled for RemoteViews) -->
+    <item android:state_enabled="false" android:color="@color/widget_highlight" />
+    <!-- Default State -->
+    <item android:color="@color/widget_text_primary" />
+</selector>

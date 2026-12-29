@@ -218,6 +218,28 @@
       background: rgba(211, 47, 47, 0.08);
     }
 
+    .notif-permission-status.warning {
+      color: #b45309;
+      background: rgba(217, 119, 6, 0.12);
+    }
+
+    .dark-mode .notif-permission-status.warning {
+      color: #fbbf24;
+      background: rgba(245, 158, 11, 0.16);
+    }
+
+    .notif-action-btn {
+      flex-shrink: 0;
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
     .notif-permission-status i {
       font-size: 1rem;
     }
@@ -327,6 +349,42 @@
       background: rgba(211, 47, 47, 0.2);
       border-color: #ff6b6b !important;
     }
+
+    /* ── Mobile & Small Screen Optimizations ── */
+    @media (max-width: 376px) {
+      .prayer-setting {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        padding: 12px 0 !important;
+      }
+
+      .prayer-info {
+        justify-content: flex-start !important;
+      }
+
+      .controls {
+        justify-content: space-between !important;
+        width: 100% !important;
+        gap: 8px !important;
+      }
+
+      select {
+        flex: 1 !important;
+        min-width: 0 !important;
+        padding: 6px 8px !important;
+        font-size: 0.85rem !important;
+      }
+
+      .test-btn {
+        padding: 6px 10px !important;
+        font-size: 0.8rem !important;
+      }
+
+      input[type="range"] {
+        width: 90px !important;
+      }
+    }
   </style>
 </head>
 
@@ -433,6 +491,23 @@
           </div>
         </div>
 
+        <div class="prayer-setting">
+          <div class="prayer-info">
+            <i class="mdi mdi-eye-off-outline mdi-24px" style="color: var(--primary-green)"></i>
+            <span class="prayer-name">Auto-Hide Menu &amp; Bell</span>
+          </div>
+          <div class="controls">
+            <select id="ui-autohide-select" class="time-input" style="min-width: 120px; padding: 6px 8px;">
+              <option value="0">Never</option>
+              <option value="5">5 seconds</option>
+              <option value="10">10 seconds</option>
+              <option value="15">15 seconds</option>
+              <option value="30">30 seconds</option>
+              <option value="60">60 seconds</option>
+            </select>
+          </div>
+        </div>
+
         <div class="prayer-setting" style="border-bottom: none;">
           <div class="prayer-info">
             <i class="mdi mdi-fullscreen mdi-24px" style="color: var(--primary-green)"></i>
@@ -516,6 +591,7 @@
 
   <!-- No local script needed for branding, handled by theme-init.js -->
 
+  <script src="../js/prayer-schedule-service.js"></script>
   <script src="../js/notification-helper.js"></script>
   <script src="../js/azan-settings.js"></script>
 </body>

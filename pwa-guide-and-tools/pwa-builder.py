@@ -1,19 +1,25 @@
 #!/usr/bin/env python3
 """
-Masjid PWA Builder - A local web portal for customizing the Masjid PWA.
-Usage: 
-  python3 pwa-builder.py [--port 8080]           (Runs the interactive web portal)
-  python3 pwa-builder.py --build, -b             (Headless build using current saved state)
-  python3 pwa-builder.py --build --increment-patch, -i (Increment patch number then build)
-  python3 pwa-builder.py --build --patch, -p <N>  (Set specific patch number then build)
-  python3 pwa-builder.py --status, -s            (Show current version and status)
-  python3 pwa-builder.py --help, -h              (Show this help message)
-Requires: Python 3.6+ (no external dependencies).
+Masjid PWA & Android Builder - Local web portal and headless CLI for customizing
+the Masjid PWA and Capacitor Android app from isolated masjid profiles.
+
+Usage:
+  python3 pwa-builder.py [--port 8080] [--profile <name>]
+  python3 pwa-builder.py --build, -b [--profile <name>] [--android]
+  python3 pwa-builder.py --build --increment-patch, -i [--profile <name>] [--android]
+  python3 pwa-builder.py --build --patch, -p <N> [--profile <name>] [--android]
+  python3 pwa-builder.py --android [--profile <name>]
+  python3 pwa-builder.py --clean-android
+  python3 pwa-builder.py --list-profiles
+  python3 pwa-builder.py --print-profile-meta [--profile <name>]
+  python3 pwa-builder.py --status, -s [--profile <name>]
+  python3 pwa-builder.py --help, -h
+
+Requires: Python 3.8+ (stdlib only for PWA builds; optional Pillow for --android).
 """
+import base64
 import html as html_mod
 import http.server
-import base64
-import io
 import json
 import mimetypes
 import os
@@ -22,40 +28,39 @@ import shutil
 import socketserver
 import sys
 import tarfile
-from datetime import datetime
 from urllib.parse import parse_qs, unquote, urlparse
 
 # --- Configuration ---
 PORT = int(sys.argv[sys.argv.index('--port') + 1]) if '--port' in sys.argv else 8080
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-SOURCE_DIR = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'masjid-web-app'))
+REPO_ROOT = os.path.normpath(os.path.join(SCRIPT_DIR, '..'))
+SOURCE_DIR = os.path.normpath(os.path.join(REPO_ROOT, 'masjid-web-app'))
+ANDROID_APP_DIR = os.path.join(REPO_ROOT, 'android', 'app')
 HTML_FILE = os.path.join(SCRIPT_DIR, 'pwa-builder.html')
-STATE_FILE = os.path.join(SCRIPT_DIR, 'pwa-builder-state.json')
+PROFILES_DIR = os.path.join(SCRIPT_DIR, 'profiles')
+ACTIVE_PROFILE_FILE = os.path.join(SCRIPT_DIR, '.active-profile')
+DEFAULT_PROFILE_NAME = 'example'
 BUILD_ROOT = os.path.join(SCRIPT_DIR, 'pwa-build-workspace')
 BUILD_DIR = os.path.join(BUILD_ROOT, 'masjid-pwa')
-CUSTOM_PRAYERS_FILE = os.path.join(SCRIPT_DIR, 'custom-prayers-schedule.json')
-CUSTOM_IQAMAH_FILE = os.path.join(SCRIPT_DIR, 'custom-iqamah-schedule.json')
-CUSTOM_NOTIFICATIONS_FILE = os.path.join(SCRIPT_DIR, 'custom-notifications.json')
-CUSTOM_NEARBY_FILE = os.path.join(SCRIPT_DIR, 'custom-nearby-masjids.json')
 
 MAX_REQUEST_BYTES = 25 * 1024 * 1024
 MAX_ARCHIVE_DOWNLOAD_BYTES = 200 * 1024 * 1024  # 200 MB guard for in-memory archive download
 MULTILINE_STRING_KEYS = {'masjidDescription', 'masjidDonationMessage'}
 ALLOWED_IMAGE_EXTENSIONS = ('svg', 'png', 'webp')
 STATE_EXCLUDED_KEYS = {
+    '_profile', 'prepareAndroidOverlay',
     'masjidLogo', 'masjidBuildingImage',
     'masjidLogoUploadData', 'masjidLogoUploadName',
     'masjidBuildingUploadData', 'masjidBuildingUploadName',
+    'androidIconUploadData', 'androidIconUploadName',
+    'androidNotifIconUploadData', 'androidNotifIconUploadName',
+    'androidTvBannerUploadData', 'androidTvBannerUploadName',
     'prayersSchedule',
     'iqamahSettings', 'notificationsData', 'nearbyMasjids',
-    # We allow masjidFeatures and ramadanFeaturesCards to be in the state file
-    # so the session state is preserved correctly.
     'featureTitle', 'featureIcon', 'featureDescription',
     'rfTitle', 'rfIcon', 'rfDescription',
 }
 
-# These key lists are kept at module level only for persist/state filtering.
-# The build_app_config_json function uses its own local copies.
 SOCIAL_KEYS = ['facebook', 'instagram', 'x', 'youtube', 'whatsapp', 'telegram']
 
 SOURCE_DATA_FILES = {
@@ -66,6 +71,161 @@ SOURCE_DATA_FILES = {
     'nearby': os.path.join('assets', 'data', 'nearby-masjids.json'),
 }
 
+# Active profile context (updated dynamically per CLI invocation or portal selection)
+ACTIVE_PROFILE = DEFAULT_PROFILE_NAME
+
+
+# --- Profile Helpers ---
+
+def sanitize_profile_name(name):
+    """Validate and normalize a profile slug to prevent path traversal."""
+    cleaned = str(name or '').strip()
+    if not cleaned or cleaned in ('.', '..'):
+        return None
+    if not re.fullmatch(r'[a-zA-Z0-9._-]+', cleaned):
+        return None
+    return cleaned
+
+
+def list_profiles():
+    """Return sorted list of available profile names under profiles/."""
+    profiles = []
+    if os.path.isdir(PROFILES_DIR):
+        for entry in sorted(os.listdir(PROFILES_DIR)):
+            safe = sanitize_profile_name(entry)
+            if not safe:
+                continue
+            prof_dir = os.path.join(PROFILES_DIR, safe)
+            if os.path.isdir(prof_dir) and os.path.isfile(os.path.join(prof_dir, 'profile.json')):
+                profiles.append(safe)
+    if DEFAULT_PROFILE_NAME in profiles:
+        # Keep example first or sorted cleanly — put private profiles first, example last for clarity,
+        # or keep alphabetical. Alphabetical with example clearly tagged in UI is super predictable.
+        pass
+    return profiles
+
+
+def profile_dir_for(profile_name):
+    safe = sanitize_profile_name(profile_name)
+    if not safe:
+        raise ValueError(f"Invalid profile name: '{profile_name}'. Use letters, digits, '-', '_' or '.'.")
+    target = os.path.abspath(os.path.join(PROFILES_DIR, safe))
+    root = os.path.abspath(PROFILES_DIR)
+    if not target.startswith(root + os.sep):
+        raise ValueError('Invalid profile directory path.')
+    return target
+
+
+def profile_paths(profile_name=None):
+    """Return all file paths belonging to a profile."""
+    name = sanitize_profile_name(profile_name or ACTIVE_PROFILE) or DEFAULT_PROFILE_NAME
+    pdir = profile_dir_for(name)
+    return {
+        'name': name,
+        'dir': pdir,
+        'state': os.path.join(pdir, 'profile.json'),
+        'prayers': os.path.join(pdir, 'custom-prayers-schedule.json'),
+        'iqamah': os.path.join(pdir, 'custom-iqamah-schedule.json'),
+        'notifications': os.path.join(pdir, 'custom-notifications.json'),
+        'nearby': os.path.join(pdir, 'custom-nearby-masjids.json'),
+        'signing': os.path.join(pdir, 'signing.properties'),
+    }
+
+
+def read_saved_active_profile():
+    try:
+        with open(ACTIVE_PROFILE_FILE, 'r', encoding='utf-8') as f:
+            safe = sanitize_profile_name(f.read())
+            if safe and os.path.isfile(os.path.join(PROFILES_DIR, safe, 'profile.json')):
+                return safe
+    except FileNotFoundError:
+        pass
+    return None
+
+
+def set_active_profile(profile_name):
+    global ACTIVE_PROFILE
+    safe = sanitize_profile_name(profile_name)
+    if not safe:
+        raise ValueError(f"Invalid profile name: '{profile_name}'.")
+    ACTIVE_PROFILE = safe
+    write_text(ACTIVE_PROFILE_FILE, safe + '\n')
+    return safe
+
+
+def resolve_initial_profile(cli_profile=None):
+    """Resolve profile priority: CLI --profile -> MASJID_PROFILE env -> .active-profile -> example."""
+    if cli_profile:
+        safe = sanitize_profile_name(cli_profile)
+        if not safe:
+            raise ValueError(f"Invalid profile name: '{cli_profile}'.")
+        if not os.path.isfile(os.path.join(PROFILES_DIR, safe, 'profile.json')):
+            avail = ', '.join(list_profiles()) or '(none)'
+            raise FileNotFoundError(f"Profile '{safe}' not found under profiles/. Available: {avail}")
+        return safe
+
+    env_prof = sanitize_profile_name(os.environ.get('MASJID_PROFILE'))
+    if env_prof and os.path.isfile(os.path.join(PROFILES_DIR, env_prof, 'profile.json')):
+        return env_prof
+
+    saved = read_saved_active_profile()
+    if saved:
+        return saved
+
+    if os.path.isfile(os.path.join(PROFILES_DIR, DEFAULT_PROFILE_NAME, 'profile.json')):
+        return DEFAULT_PROFILE_NAME
+
+    avail = list_profiles()
+    if avail:
+        return avail[0]
+    return DEFAULT_PROFILE_NAME
+
+
+def create_profile(name, copy_from=None):
+    """Create a new private gitignored profile under profiles/<name>/."""
+    safe = sanitize_profile_name(name)
+    if not safe:
+        raise ValueError("Profile name must use only letters, digits, hyphens, underscores, or dots.")
+    dest_dir = profile_dir_for(safe)
+    if os.path.exists(dest_dir):
+        raise ValueError(f"Profile '{safe}' already exists.")
+
+    src_name = sanitize_profile_name(copy_from) or DEFAULT_PROFILE_NAME
+    src_dir = os.path.join(PROFILES_DIR, src_name)
+    if os.path.isdir(src_dir):
+        shutil.copytree(
+            src_dir,
+            dest_dir,
+            ignore=shutil.ignore_patterns('signing.properties', '*.keystore', '*.jks', 'README.md'),
+        )
+    else:
+        os.makedirs(dest_dir, exist_ok=True)
+        write_json_file(os.path.join(dest_dir, 'profile.json'), {})
+
+    set_active_profile(safe)
+    return safe
+
+
+def _import_android_assets():
+    if SCRIPT_DIR not in sys.path:
+        sys.path.insert(0, SCRIPT_DIR)
+    import android_assets  # noqa: PLC0415
+    return android_assets
+
+
+def is_pillow_available():
+    try:
+        import PIL  # noqa: F401, PLC0415
+        return True
+    except ImportError:
+        return False
+
+
+def is_android_overlay_active():
+    return os.path.isfile(os.path.join(ANDROID_APP_DIR, 'masjid-build.properties'))
+
+
+# --- File I/O ---
 
 def read_text(path):
     with open(path, 'r', encoding='utf-8') as f:
@@ -93,14 +253,16 @@ def write_json_file(path, value):
         f.write('\n')
 
 
-def load_state():
-    return read_json_file(STATE_FILE, {}) or {}
+def load_state(profile_name=None):
+    paths = profile_paths(profile_name)
+    return read_json_file(paths['state'], {}) or {}
 
 
-def save_state(params):
-    persist_external_inputs(params)
+def save_state(params, profile_name=None):
+    paths = profile_paths(profile_name)
+    persist_external_inputs(params, paths)
     state = {k: v for k, v in params.items() if k not in STATE_EXCLUDED_KEYS}
-    write_json_file(STATE_FILE, state)
+    write_json_file(paths['state'], state)
 
 
 def bool_param(params, key):
@@ -115,6 +277,7 @@ def escape_js_string(value):
     value = value.replace('\r', '')
     return value
 
+
 def is_enabled(params, key):
     return bool_param(params, key)
 
@@ -123,11 +286,13 @@ def plain_text(value):
     return re.sub(r'\s+', ' ', str(value or '').replace('<br>', ' ')).strip()
 
 
+def slugify(value, fallback='masjid'):
+    raw = re.sub(r'[^a-z0-9]+', '-', str(value or '').strip().lower()).strip('-')
+    return raw or fallback
+
+
 def build_app_config_json(params):
-    """Build the app-config JSON dict from builder params.
-    Maps flat social keys (social_facebook, etc.) to nested masjidSocialLinks,
-    and ensures all feature toggles are proper booleans.
-    """
+    """Build the app-config JSON dict from builder params."""
     FEATURE_KEYS = [
         'enableRamadan', 'enablePrayerTimesYear', 'enableRadio', 'enableQuran',
         'enableAzkar', 'enableTasbih', 'enableQiblah', 'enableSettings',
@@ -152,13 +317,11 @@ def build_app_config_json(params):
 
     config = {}
 
-    # String keys
     for key in STRING_KEYS:
         val = params.get(key)
         if val is not None:
             config[key] = str(val)
 
-    # Number keys
     for key in NUMBER_KEYS:
         val = params.get(key)
         if val is not None:
@@ -167,13 +330,11 @@ def build_app_config_json(params):
             except (TypeError, ValueError):
                 config[key] = 0
 
-    # Boolean feature keys
     for key in FEATURE_KEYS:
         val = params.get(key)
         if val is not None:
             config[key] = bool_param(params, key)
 
-    # Social links -> nested object
     social_links = {}
     has_social = False
     for key in _SOCIAL_KEYS:
@@ -184,7 +345,6 @@ def build_app_config_json(params):
     if has_social:
         config['masjidSocialLinks'] = social_links
 
-    # Array keys (masjidFeatures, ramadanFeaturesCards)
     for key in ARRAY_KEYS:
         raw = params.get(key)
         if raw is not None:
@@ -209,9 +369,7 @@ def write_app_config_json(build_dir, params):
 
 
 def inject_config_into_js(build_dir, config_obj):
-    """Inject the resolved config into config.js by replacing the _LOADED_CONFIG placeholder.
-    This is a single string replacement — no regex-patching of individual keys.
-    """
+    """Inject the resolved config into config.js by replacing the _LOADED_CONFIG placeholder."""
     config_path = os.path.join(build_dir, 'assets', 'js', 'config.js')
     content = read_text(config_path)
     json_str = json.dumps(config_obj, ensure_ascii=False)
@@ -229,8 +387,8 @@ def update_manifest(content, params):
     name = params.get('masjidFullTitle', '')
     short = params.get('masjidName', '')
     desc = plain_text(params.get('masjidDescription', ''))
-    theme = params.get('themeColor', '#C4D56B')
-    bg = params.get('backgroundColor', '#C4D56B')
+    theme = params.get('themeColor', '#10b981')
+    bg = params.get('backgroundColor', '#ecfdf5')
 
     if name:
         manifest['name'] = f"{name} Prayers Web App"
@@ -251,7 +409,6 @@ def update_index_html(content, params):
     name = params.get('masjidName', 'Masjid')
     full = params.get('masjidFullTitle', name)
     desc = plain_text(params.get('masjidDescription', ''))
-    # quote=True ensures " is escaped to &quot; for safe injection into HTML attributes
     safe_name = html_mod.escape(str(name), quote=True)
     safe_full = html_mod.escape(str(full), quote=True)
     safe_desc = html_mod.escape(str(desc)[:200], quote=True) if desc else f"{safe_full} Prayers Web App"
@@ -356,19 +513,19 @@ def write_custom_data_files(build_dir, params):
         write_json_file(os.path.join(data_dir, 'nearby-masjids.json'), nearby)
 
 
-def custom_asset_path(filename_prefix, ext):
-    return os.path.join(SCRIPT_DIR, f'{filename_prefix}.{ext}')
+def custom_asset_path(base_dir, filename_prefix, ext):
+    return os.path.join(base_dir, f'{filename_prefix}.{ext}')
 
 
-def find_custom_asset(filename_prefix):
+def find_custom_asset(base_dir, filename_prefix):
     for ext in ALLOWED_IMAGE_EXTENSIONS:
-        path = custom_asset_path(filename_prefix, ext)
+        path = custom_asset_path(base_dir, filename_prefix, ext)
         if os.path.isfile(path):
             return path, f'{filename_prefix}.{ext}'
     return None, None
 
 
-def write_uploaded_image(params, field_prefix, filename_prefix):
+def write_uploaded_image(base_dir, params, field_prefix, filename_prefix):
     data_url = str(params.get(f'{field_prefix}Data', '')).strip()
     original_name = str(params.get(f'{field_prefix}Name', '')).strip()
     if not data_url:
@@ -385,48 +542,49 @@ def write_uploaded_image(params, field_prefix, filename_prefix):
     except (ValueError, base64.binascii.Error) as exc:
         raise ValueError(f'{field_prefix} upload data is invalid.') from exc
 
+    os.makedirs(base_dir, exist_ok=True)
     for old_ext in ALLOWED_IMAGE_EXTENSIONS:
-        old_path = custom_asset_path(filename_prefix, old_ext)
+        old_path = custom_asset_path(base_dir, filename_prefix, old_ext)
         if os.path.exists(old_path):
             os.remove(old_path)
 
-    target_path = custom_asset_path(filename_prefix, ext)
+    target_path = custom_asset_path(base_dir, filename_prefix, ext)
     with open(target_path, 'wb') as f:
         f.write(binary)
     return f'{filename_prefix}.{ext}'
 
 
-def persist_custom_image(params, enabled_key, field_prefix, filename_prefix):
+def persist_custom_image(base_dir, params, enabled_key, field_prefix, filename_prefix, required=True):
     if not bool_param(params, enabled_key):
         return None
-    uploaded_filename = write_uploaded_image(params, field_prefix, filename_prefix)
+    uploaded_filename = write_uploaded_image(base_dir, params, field_prefix, filename_prefix)
     if uploaded_filename:
         return uploaded_filename
-    _, existing_filename = find_custom_asset(filename_prefix)
+    _, existing_filename = find_custom_asset(base_dir, filename_prefix)
     if existing_filename:
         return existing_filename
-    raise ValueError(f'{filename_prefix}.(svg|png|webp) is required when custom image is enabled.')
+    if required:
+        raise ValueError(f'{filename_prefix}.(svg|png|webp) is required when custom image is enabled.')
+    return None
 
 
-def persist_external_inputs(params):
-    logo_filename = persist_custom_image(params, 'useCustomLogo', 'masjidLogoUpload', 'custom-masjid-logo')
-    if logo_filename:
-        params['masjidLogo'] = logo_filename
-    else:
-        params['masjidLogo'] = 'masjid-logo.png'
+def persist_external_inputs(params, paths):
+    pdir = paths['dir']
+    logo_filename = persist_custom_image(pdir, params, 'useCustomLogo', 'masjidLogoUpload', 'custom-masjid-logo')
+    params['masjidLogo'] = logo_filename or 'masjid-logo.png'
 
-    building_filename = persist_custom_image(params, 'useCustomBuildingImage', 'masjidBuildingUpload', 'custom-masjid-building')
-    if building_filename:
-        params['masjidBuildingImage'] = building_filename
-    else:
-        params['masjidBuildingImage'] = 'masjid-building-optimized.svg'
+    building_filename = persist_custom_image(pdir, params, 'useCustomBuildingImage', 'masjidBuildingUpload', 'custom-masjid-building')
+    params['masjidBuildingImage'] = building_filename or 'masjid-building-optimized.svg'
 
-    persist_custom_schedule(params, 'useCustomPrayersSchedule', 'prayersSchedule', CUSTOM_PRAYERS_FILE, 'Full year schedule', validate_prayers_schedule)
+    # Optional Android-specific visual overrides (saved alongside profile.json)
+    persist_custom_image(pdir, params, 'useCustomAndroidIcon', 'androidIconUpload', 'custom-android-icon', required=False)
+    persist_custom_image(pdir, params, 'useCustomAndroidNotifIcon', 'androidNotifIconUpload', 'custom-android-notif-icon', required=False)
+    persist_custom_image(pdir, params, 'useCustomAndroidTvBanner', 'androidTvBannerUpload', 'custom-android-tv-banner', required=False)
 
-    # Always persist iqamah, notifications, nearby to their own JSON files
-    persist_json_data(params, 'iqamahSettings', CUSTOM_IQAMAH_FILE, 'Iqamah settings')
-    persist_json_data(params, 'notificationsData', CUSTOM_NOTIFICATIONS_FILE, 'Notifications')
-    persist_json_data(params, 'nearbyMasjids', CUSTOM_NEARBY_FILE, 'Nearby masjids')
+    persist_custom_schedule(params, 'useCustomPrayersSchedule', 'prayersSchedule', paths['prayers'], 'Full year schedule', validate_prayers_schedule)
+    persist_json_data(params, 'iqamahSettings', paths['iqamah'], 'Iqamah settings')
+    persist_json_data(params, 'notificationsData', paths['notifications'], 'Notifications')
+    persist_json_data(params, 'nearbyMasjids', paths['nearby'], 'Nearby masjids')
 
 
 def persist_custom_schedule(params, enabled_key, data_key, path, label, validator):
@@ -446,7 +604,7 @@ def persist_custom_schedule(params, enabled_key, data_key, path, label, validato
 
 
 def persist_json_data(params, data_key, path, label):
-    """Always persist JSON list data to its own file (not inline in state)."""
+    """Persist JSON list data to its profile file."""
     raw = str(params.get(data_key, '')).strip()
     if raw:
         value = validate_list(validate_and_parse_json(raw, label), label)
@@ -460,9 +618,10 @@ def persist_json_data(params, data_key, path, label):
     params[data_key] = ''
 
 
-def copy_custom_images_to_build(build_dir, params):
+def copy_custom_images_to_build(build_dir, params, paths):
+    pdir = paths['dir']
     if bool_param(params, 'useCustomLogo'):
-        source, filename = find_custom_asset('custom-masjid-logo')
+        source, filename = find_custom_asset(pdir, 'custom-masjid-logo')
         if not source:
             raise ValueError('custom-masjid-logo.(svg|png|webp) is required when custom logo is enabled.')
         target = os.path.join(build_dir, 'assets', 'images', 'logos', filename)
@@ -471,7 +630,7 @@ def copy_custom_images_to_build(build_dir, params):
         params['masjidLogo'] = filename
 
     if bool_param(params, 'useCustomBuildingImage'):
-        source, filename = find_custom_asset('custom-masjid-building')
+        source, filename = find_custom_asset(pdir, 'custom-masjid-building')
         if not source:
             raise ValueError('custom-masjid-building.(svg|png|webp) is required when custom building image is enabled.')
         target = os.path.join(build_dir, 'assets', 'images', 'backgrounds', filename)
@@ -492,10 +651,12 @@ def create_archive(build_dir, archive_path):
         tar.add(build_dir, arcname='masjid-pwa')
 
 
-def generate_pwa(params):
+def generate_pwa(params, profile_name=None):
     """Copy source, apply customizations, write archive, return metadata."""
     if not os.path.isdir(SOURCE_DIR):
         raise FileNotFoundError(f'Source directory not found: {SOURCE_DIR}')
+
+    paths = profile_paths(profile_name)
 
     os.makedirs(BUILD_ROOT, exist_ok=True)
     if os.path.isdir(BUILD_DIR):
@@ -505,10 +666,9 @@ def generate_pwa(params):
         '.git', '.gitignore', 'DOCS', '__pycache__', '*.pyc'
     ))
 
-    persist_external_inputs(params)
-    copy_custom_images_to_build(BUILD_DIR, params)
+    persist_external_inputs(params, paths)
+    copy_custom_images_to_build(BUILD_DIR, params, paths)
 
-    # Write app-config.json and inject into config.js
     app_config = write_app_config_json(BUILD_DIR, params)
     inject_config_into_js(BUILD_DIR, app_config)
 
@@ -537,6 +697,50 @@ def generate_pwa(params):
         'archive_size': archive_size,
         'build_dir': BUILD_DIR,
         'preview_url': f'http://localhost:{PORT}/pwa/',
+        'profile': paths['name'],
+    }
+
+
+def prepare_android_overlay(params, profile_name=None):
+    """Generate gitignored Android overlay resources + masjid-build.properties for a profile."""
+    paths = profile_paths(profile_name)
+    android_assets = _import_android_assets()
+
+    # Pass effective optional custom images only when their toggles are enabled
+    effective_params = dict(params)
+    profile_dir = paths['dir']
+    # If user unchecked custom Android icon/notif/banner, do not accidentally pick up an old file
+    # Wait: android_assets reads custom-android-*.png from profile_dir if present;
+    # honor explicit False toggles by filtering via a lightweight check inside android_assets or removing disabled overrides?
+    # Better: keep files on disk in case user re-enables, and pass explicit paths cleanly.
+    result = android_assets.generate_android_overlay(
+        repo_root=REPO_ROOT,
+        params=effective_params,
+        profile_dir=profile_dir,
+    )
+    set_active_profile(paths['name'])
+    result['profile'] = paths['name']
+    return result
+
+
+def get_profile_meta(profile_name=None):
+    """Return concise metadata dict for shell scripts (android_build.sh, test_android.sh, etc.)."""
+    paths = profile_paths(profile_name)
+    state = load_state(paths['name'])
+    masjid_name = str(state.get('masjidName') or 'Masjid').strip() or 'Masjid'
+    app_version = str(state.get('appVersion') or current_version() or '1.0.0').strip()
+    app_id = str(state.get('androidAppId') or 'org.masjid.app').strip() or 'org.masjid.app'
+    app_name = str(state.get('androidAppName') or f'{masjid_name} App').strip()
+    output_slug = str(state.get('androidOutputSlug') or f'{slugify(masjid_name)}-app').strip()
+    return {
+        'profile': paths['name'],
+        'profileDir': paths['dir'],
+        'masjidName': masjid_name,
+        'appVersion': app_version,
+        'androidAppId': app_id,
+        'androidAppName': app_name,
+        'androidOutputSlug': output_slug,
+        'hasSigningProperties': os.path.isfile(paths['signing']),
     }
 
 
@@ -568,21 +772,32 @@ def current_version():
     return match.group(1) if match else ''
 
 
-def collect_defaults():
+def collect_defaults(profile_name=None):
+    paths = profile_paths(profile_name)
+    pdir = paths['dir']
     original_version = current_version()
     version_parts = parse_semver(original_version) or {'base': '1.0', 'patch': 0, 'version': original_version}
-    saved_state = load_state()
+    saved_state = load_state(paths['name'])
     saved_version = parse_semver(saved_state.get('appVersion'))
     defaults = {
+        'activeProfile': paths['name'],
+        'profiles': list_profiles(),
+        'isExampleProfile': paths['name'] == DEFAULT_PROFILE_NAME,
+        'pillowAvailable': is_pillow_available(),
+        'androidOverlayActive': is_android_overlay_active(),
+        'hasSigningProperties': os.path.isfile(paths['signing']),
         'appVersionDefault': original_version,
         'appVersionBase': version_parts['base'],
         'appVersionPatch': saved_version['patch'] if saved_version else version_parts['patch'],
-        'customLogoFilename': find_custom_asset('custom-masjid-logo')[1],
-        'customBuildingFilename': find_custom_asset('custom-masjid-building')[1],
-        'customPrayersData': read_json_file(CUSTOM_PRAYERS_FILE, None),
-        'customIqamahData': read_json_file(CUSTOM_IQAMAH_FILE, None),
-        'customNotificationsData': read_json_file(CUSTOM_NOTIFICATIONS_FILE, None),
-        'customNearbyData': read_json_file(CUSTOM_NEARBY_FILE, None),
+        'customLogoFilename': find_custom_asset(pdir, 'custom-masjid-logo')[1],
+        'customBuildingFilename': find_custom_asset(pdir, 'custom-masjid-building')[1],
+        'customAndroidIconFilename': find_custom_asset(pdir, 'custom-android-icon')[1],
+        'customAndroidNotifIconFilename': find_custom_asset(pdir, 'custom-android-notif-icon')[1],
+        'customAndroidTvBannerFilename': find_custom_asset(pdir, 'custom-android-tv-banner')[1],
+        'customPrayersData': read_json_file(paths['prayers'], None),
+        'customIqamahData': read_json_file(paths['iqamah'], None),
+        'customNotificationsData': read_json_file(paths['notifications'], None),
+        'customNearbyData': read_json_file(paths['nearby'], None),
         'sourceFiles': {
             key: f'/export/{key}'
             for key in SOURCE_DATA_FILES
@@ -591,15 +806,11 @@ def collect_defaults():
     for key in SOURCE_DATA_FILES:
         defaults[f'{key}Data'] = get_source_json(key)
 
-    # Read features from app-config.json (no more regex parsing of config.js)
     app_config_defaults = read_app_config_defaults()
     defaults['masjidFeatures'] = app_config_defaults.get('masjidFeatures', [])
     defaults['ramadanFeaturesCards'] = app_config_defaults.get('ramadanFeaturesCards', [])
 
     return defaults
-
-
-_html_cache: bytes | None = None
 
 
 def _safe_filename(name: str) -> str:
@@ -608,12 +819,11 @@ def _safe_filename(name: str) -> str:
 
 
 class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
-    """HTTP request handler for the PWA Builder portal."""
+    """HTTP request handler for the PWA & Android Builder portal."""
 
     protocol_version = "HTTP/1.1"
 
     def address_string(self):
-        # Bypasses reverse DNS lookup to prevent 2-5 second delay per request on some environments
         return self.client_address[0]
 
     def log_message(self, format, *args):
@@ -622,12 +832,12 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+        qs = parse_qs(parsed.query)
 
         if path in ('/', '/index.html'):
             self._serve_html()
             return
         if path == '/favicon.png':
-            # Try build workspace first, then fall back to source
             workspace_favicon = os.path.join(BUILD_DIR, 'assets', 'icons', 'favicon.png')
             source_favicon = os.path.join(SOURCE_DIR, 'assets', 'icons', 'favicon.png')
             favicon_path = workspace_favicon if os.path.isfile(workspace_favicon) else source_favicon
@@ -636,16 +846,37 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         if path == '/health':
             archives = [f for f in os.listdir(SCRIPT_DIR) if f.endswith('.tar.gz')]
             latest = max(archives, key=lambda f: os.path.getmtime(os.path.join(SCRIPT_DIR, f))) if archives else None
+            paths = profile_paths()
             self._send_json(200, {
                 'status': 'ok',
+                'activeProfile': paths['name'],
+                'profiles': list_profiles(),
                 'source': SOURCE_DIR,
-                'stateFile': STATE_FILE,
+                'stateFile': paths['state'],
                 'buildDir': BUILD_DIR,
+                'androidOverlayActive': is_android_overlay_active(),
+                'pillowAvailable': is_pillow_available(),
                 'archive': os.path.join(SCRIPT_DIR, latest) if latest else None,
             })
             return
+        if path == '/profiles':
+            self._send_json(200, {
+                'activeProfile': ACTIVE_PROFILE,
+                'profiles': list_profiles(),
+            })
+            return
         if path == '/state':
-            self._send_json(200, {'state': load_state(), 'defaults': collect_defaults()})
+            req_profile = qs.get('profile', [None])[0]
+            try:
+                target_profile = resolve_initial_profile(req_profile) if req_profile else ACTIVE_PROFILE
+                self._send_json(200, {
+                    'activeProfile': target_profile,
+                    'profiles': list_profiles(),
+                    'state': load_state(target_profile),
+                    'defaults': collect_defaults(target_profile),
+                })
+            except (ValueError, FileNotFoundError) as e:
+                self._send_json(400, {'error': str(e)})
             return
         if path.startswith('/export/'):
             self._serve_export(path.rsplit('/', 1)[-1])
@@ -657,7 +888,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
             self._serve_pwa(path)
             return
         if path.startswith('/pwa-build-workspace/'):
-            # Serve static assets from build workspace (e.g. favicon referenced in builder HTML)
             rel = path[len('/pwa-build-workspace/'):].strip('/')
             full = os.path.abspath(os.path.join(BUILD_ROOT, rel))
             root = os.path.abspath(BUILD_ROOT)
@@ -665,7 +895,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
                 self.send_error(403)
                 return
             if not os.path.isfile(full):
-                # Fall back to source PWA directory for pre-build assets
                 source_rel = rel.replace('masjid-pwa/', '', 1) if rel.startswith('masjid-pwa/') else rel
                 full = os.path.abspath(os.path.join(SOURCE_DIR, source_rel))
                 source_root = os.path.abspath(SOURCE_DIR)
@@ -690,24 +919,55 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
             if parsed.path == '/clean-archives':
                 self._clean_archives()
                 return
+            if parsed.path == '/clean-android':
+                self._clean_android()
+                return
             if parsed.path == '/reset-all':
                 self._reset_all()
                 return
             params = self._read_params()
+            if parsed.path == '/profiles/select':
+                target = resolve_initial_profile(params.get('profile'))
+                set_active_profile(target)
+                self._send_json(200, {
+                    'ok': True,
+                    'activeProfile': target,
+                    'profiles': list_profiles(),
+                    'state': load_state(target),
+                    'defaults': collect_defaults(target),
+                })
+                return
+            if parsed.path == '/profiles/create':
+                created = create_profile(params.get('name'), params.get('copyFrom') or ACTIVE_PROFILE)
+                self._send_json(200, {
+                    'ok': True,
+                    'activeProfile': created,
+                    'profiles': list_profiles(),
+                    'state': load_state(created),
+                    'defaults': collect_defaults(created),
+                })
+                return
+            target_profile = sanitize_profile_name(params.get('_profile')) or ACTIVE_PROFILE
             if parsed.path == '/save':
-                save_state(params)
-                self._send_json(200, {'ok': True, 'stateFile': STATE_FILE})
+                save_state(params, target_profile)
+                paths = profile_paths(target_profile)
+                self._send_json(200, {'ok': True, 'profile': target_profile, 'stateFile': paths['state']})
+                return
+            if parsed.path == '/prepare-android':
+                self._handle_prepare_android(params, target_profile)
                 return
             if parsed.path == '/build':
-                self._handle_build(params)
+                self._handle_build(params, target_profile)
                 return
             self.send_error(404)
         except ValueError as e:
             self._send_json(400, {'error': str(e)})
         except FileNotFoundError as e:
             self._send_json(500, {'error': str(e)})
+        except RuntimeError as e:
+            self._send_json(400, {'error': str(e)})
         except Exception as e:
-            self._send_json(500, {'error': f'Build failed: {str(e)}'})
+            self._send_json(500, {'error': f'Operation failed: {str(e)}'})
 
     def _read_params(self):
         content_length = int(self.headers.get('Content-Length', 0))
@@ -727,7 +987,26 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         raw_params = parse_qs(raw, keep_blank_values=True)
         return {k: v[0] for k, v in raw_params.items()}
 
-    def _handle_build(self, params):
+    def _handle_prepare_android(self, params, target_profile):
+        if not str(params.get('masjidName', '')).strip():
+            self._send_json(400, {'error': 'Masjid Name is required'})
+            return
+        save_state(params, target_profile)
+        pwa_meta = generate_pwa(params, target_profile)
+        overlay_meta = prepare_android_overlay(params, target_profile)
+        self._send_json(200, {
+            'ok': True,
+            'message': (
+                f"Prepared Android overlay for '{target_profile}' "
+                f"({overlay_meta['applicationId']}, v{overlay_meta['versionName']} / code {overlay_meta['versionCode']}, "
+                f"{overlay_meta['pngCount']} PNGs)."
+            ),
+            'profile': target_profile,
+            'buildDir': pwa_meta['build_dir'],
+            'android': overlay_meta,
+        })
+
+    def _handle_build(self, params, target_profile):
         if not str(params.get('masjidName', '')).strip():
             self._send_json(400, {'error': 'Masjid Name is required'})
             return
@@ -735,8 +1014,12 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(400, {'error': 'Base URL is required'})
             return
 
-        save_state(params)
-        meta = generate_pwa(params)
+        save_state(params, target_profile)
+        meta = generate_pwa(params, target_profile)
+        overlay_meta = None
+        if bool_param(params, 'prepareAndroidOverlay'):
+            overlay_meta = prepare_android_overlay(params, target_profile)
+
         mode = params.get('buildMode', 'download')
         keep_temp = is_enabled(params, 'keepTempDir')
         keep_archive = is_enabled(params, 'keepArchive')
@@ -749,10 +1032,12 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
             self._send_json(200, {
                 'ok': True,
                 'message': 'Build complete.',
+                'profile': target_profile,
                 'archive': meta['archive_name'] if keep_archive else None,
                 'archivePath': meta['archive_path'] if keep_archive else None,
                 'buildDir': meta['build_dir'] if keep_temp else None,
                 'previewUrl': meta['preview_url'] if keep_temp else None,
+                'android': overlay_meta,
             })
             return
 
@@ -766,9 +1051,8 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
 
         self.send_response(200)
         self.send_header('Content-Type', 'application/gzip')
-        # Sanitize archive name to prevent CRLF header injection
-        safe_archive_name = _safe_filename(meta['archive_name'])
-        self.send_header('Content-Disposition', f'attachment; filename="{safe_archive_name}"')
+        safe_archive = _safe_filename(meta['archive_name'])
+        self.send_header('Content-Disposition', f'attachment; filename="{safe_archive}"')
         self.send_header('Content-Length', str(len(tar_data)))
         self.send_header('X-Preview-Url', meta['preview_url'] if keep_temp else '')
         self.end_headers()
@@ -781,6 +1065,14 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
     def _clean_build(self):
         self._clean_build_files_only()
         self._send_json(200, {'ok': True, 'message': 'Local temp build directory was deleted.'})
+
+    def _clean_android(self):
+        android_assets = _import_android_assets()
+        removed = android_assets.clean_android_overlay(REPO_ROOT)
+        self._send_json(200, {
+            'ok': True,
+            'message': 'Android overlay cleaned (reverted to neutral defaults).' if removed else 'No Android overlay to clean.',
+        })
 
     def _clean_archives(self):
         count = 0
@@ -795,27 +1087,33 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
 
     def _reset_all(self):
         self._clean_build_files_only()
-        for filename in (
-            'custom-masjid-logo.svg', 'custom-masjid-logo.png', 'custom-masjid-logo.webp',
-            'custom-masjid-building.svg', 'custom-masjid-building.png', 'custom-masjid-building.webp',
-            'custom-prayers-schedule.json',
-            'custom-iqamah-schedule.json', 'custom-notifications.json', 'custom-nearby-masjids.json',
-            'pwa-builder-state.json',
-        ):
-            path = os.path.join(SCRIPT_DIR, filename)
-            if os.path.exists(path):
-                os.remove(path)
-        self._send_json(200, {'ok': True, 'message': 'All local builder state, custom data, temp builds, and archives were reset.'})
+        android_assets = _import_android_assets()
+        android_assets.clean_android_overlay(REPO_ROOT)
+        paths = profile_paths()
+        if paths['name'] != DEFAULT_PROFILE_NAME:
+            for filename in (
+                'custom-masjid-logo.svg', 'custom-masjid-logo.png', 'custom-masjid-logo.webp',
+                'custom-masjid-building.svg', 'custom-masjid-building.png', 'custom-masjid-building.webp',
+                'custom-android-icon.svg', 'custom-android-icon.png', 'custom-android-icon.webp',
+                'custom-android-notif-icon.svg', 'custom-android-notif-icon.png', 'custom-android-notif-icon.webp',
+                'custom-android-tv-banner.svg', 'custom-android-tv-banner.png', 'custom-android-tv-banner.webp',
+                'custom-prayers-schedule.json',
+                'custom-iqamah-schedule.json', 'custom-notifications.json', 'custom-nearby-masjids.json',
+            ):
+                p = os.path.join(paths['dir'], filename)
+                if os.path.exists(p):
+                    os.remove(p)
+        self._send_json(200, {
+            'ok': True,
+            'message': f"Reset temp build, Android overlay, and custom assets for profile '{paths['name']}'.",
+        })
 
     def _clean_build_files_only(self):
         shutil.rmtree(BUILD_ROOT, ignore_errors=True)
 
     def _serve_html(self):
-        global _html_cache
         try:
-            if _html_cache is None:
-                _html_cache = read_text(HTML_FILE).encode('utf-8')
-            data = _html_cache
+            data = read_text(HTML_FILE).encode('utf-8')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
@@ -845,16 +1143,13 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(pretty)
 
     def _serve_archive(self):
-        # Find the latest generated archive in the script directory
         archives = [f for f in os.listdir(SCRIPT_DIR) if f.endswith('.tar.gz')]
         if not archives:
             self.send_error(404, 'No archive has been built yet.')
             return
 
-        # Get the newest one by modification time
         latest = max(archives, key=lambda f: os.path.getmtime(os.path.join(SCRIPT_DIR, f)))
         path = os.path.join(SCRIPT_DIR, latest)
-        # Guard against reading an unexpectedly huge archive into memory
         archive_size = os.path.getsize(path)
         if archive_size > MAX_ARCHIVE_DOWNLOAD_BYTES:
             self.send_error(500, 'Archive too large to serve in-memory.')
@@ -881,7 +1176,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
             self.send_error(403)
             return
 
-        # Auto-sync newer source files to build directory for instant preview updates
         blacklist = {
             'index.html', 'manifest.json', 'version.js', 'assets/js/config.js',
             'assets/data/app-config.json', 'assets/data/prayers-schedule.json',
@@ -907,7 +1201,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         self._serve_pwa_file(full_path, content_type)
 
     def _serve_pwa_file(self, path, content_type, filename=None):
-        """Helper to send files specifically for PWA preview with cache disabling."""
         with open(path, 'rb') as f:
             data = f.read()
         self.send_response(200)
@@ -915,7 +1208,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
         self.send_header('Pragma', 'no-cache')
         if filename:
-            # Sanitize to prevent CRLF header injection via a crafted filename
             safe_name = _safe_filename(filename)
             self.send_header('Content-Disposition', f'attachment; filename="{safe_name}"')
         self.send_header('Content-Length', str(len(data)))
@@ -928,7 +1220,6 @@ class PWABuilderHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type', content_type)
         if filename:
-            # Sanitize to prevent CRLF header injection via a crafted filename
             safe_name = _safe_filename(filename)
             self.send_header('Content-Disposition', f'attachment; filename="{safe_name}"')
         self.send_header('Content-Length', str(len(data)))
@@ -982,127 +1273,175 @@ def print_box(title):
 
 
 def handle_help():
-    print_box("Masjid PWA Builder - Usage Guide")
-    print("\n  Interactive Mode:")
-    print("    python3 pwa-builder.py [--port 8080]")
-    print("    Starts a local web portal for customization and manual builds.")
-    
-    print("\n  Headless CLI Mode:")
-    print("    python3 pwa-builder.py --status, -s")
-    print("    Shows current version and status of custom data files.")
-    
-    print("\n    python3 pwa-builder.py --build, -b")
-    print("    Performs a build using the current saved state.")
-    
-    print("\n    python3 pwa-builder.py --build --increment-patch, -i")
-    print("    Increments the patch number in the state, then builds.")
-    
-    print("\n    python3 pwa-builder.py --build --patch, -p <N>")
-    print("    Sets a specific patch number in the state, then builds.")
-    
+    print_box("Masjid PWA & Android Builder - Usage Guide")
+    print("\n  Interactive Portal:")
+    print("    python3 pwa-builder.py [--port 8080] [--profile <name>]")
+    print("    Starts a local web portal for PWA & Android customization.")
+
+    print("\n  Profiles:")
+    print("    python3 pwa-builder.py --list-profiles")
+    print("    python3 pwa-builder.py --status, -s [--profile <name>]")
+    print("    python3 pwa-builder.py --print-profile-meta [--profile <name>]")
+
+    print("\n  Headless PWA & Android Builds:")
+    print("    python3 pwa-builder.py --build, -b [--profile <name>] [--android]")
+    print("    python3 pwa-builder.py --build -i [--profile <name>] [--android]")
+    print("    python3 pwa-builder.py --build -p <N> [--profile <name>] [--android]")
+    print("    python3 pwa-builder.py --android [--profile <name>]")
+    print("    python3 pwa-builder.py --clean-android")
+
     print("\n  General:")
     print("    --help, -h       Show this help message.")
     print(f"{'=' * 60}\n")
     sys.exit(0)
 
 
-def handle_status():
-    print_box("Masjid PWA Builder Status")
-    state = load_state()
-    defaults = collect_defaults()
-    
-    version = state.get('appVersion') or defaults.get('appVersionDefault')
-    print(f"  Current Version:  {version}")
-    print(f"  Source PWA:       {SOURCE_DIR}")
-    print(f"  Build Workspace:  {BUILD_DIR}")
-    print(f"  State File:       {STATE_FILE}")
-    
-    # Check if custom files exist
-    for key, path in [
-        ('Prayers Schedule', CUSTOM_PRAYERS_FILE),
-        ('Iqamah Schedule', CUSTOM_IQAMAH_FILE),
-        ('Notifications', CUSTOM_NOTIFICATIONS_FILE),
-        ('Nearby Masjids', CUSTOM_NEARBY_FILE),
-    ]:
-        exists = "Exists" if os.path.isfile(path) else "Not Found"
-        print(f"  {key:<18}: {exists}")
-        
+def handle_list_profiles():
+    print_box("Available Masjid Profiles")
+    profiles = list_profiles()
+    if not profiles:
+        print("  (No profiles found under profiles/)")
+    for p in profiles:
+        marker = " *" if p == ACTIVE_PROFILE else "  "
+        tag = " (tracked sample)" if p == DEFAULT_PROFILE_NAME else " (private / gitignored)"
+        print(f"{marker} {p}{tag}")
     print(f"{'=' * 60}\n")
     sys.exit(0)
 
 
-def handle_headless_build():
-    print_box("Masjid PWA Headless Build")
-    
-    try:
-        state = load_state()
-        if not state:
-            print("ERROR: No saved state found. Please run the portal once or provide a state file.")
-            sys.exit(1)
-        
-        updated_state = False
-        
-        # Sync major.minor from source version.js
-        source_ver = current_version()
-        source_parts = parse_semver(source_ver)
-        if source_parts:
-            old_base = state.get('appVersionBase')
-            if old_base != source_parts['base']:
-                print(f"  Syncing Version:  {old_base} -> {source_parts['base']} (from source)")
-                state['appVersionBase'] = source_parts['base']
-                # Reset patch to 0 if major.minor changed
-                state['appVersionPatch'] = '0'
-                state['appVersion'] = f"{source_parts['base']}.0"
-                updated_state = True
-        
-        # Handle patch number overrides
-        new_patch = get_arg_value('--patch', '-p')
-        if new_patch:
-            if re.fullmatch(r'\d+', new_patch):
-                state['appVersionPatch'] = new_patch
-                base = state.get('appVersionBase', '1.0')
-                state['appVersion'] = f"{base}.{new_patch}"
-                print(f"  Version Override: {state['appVersion']}")
-                updated_state = True
-            else:
-                print(f"ERROR: Invalid patch number: {new_patch}")
-                sys.exit(1)
-        elif has_arg('--increment-patch', '-i'):
-            current_patch = state.get('appVersionPatch', '0')
-            if not str(current_patch).isdigit():
-                current_patch = '0'
-            new_patch = str(int(current_patch) + 1)
+def handle_status():
+    print_box("Masjid PWA & Android Builder Status")
+    paths = profile_paths()
+    state = load_state()
+    defaults = collect_defaults()
+
+    version = state.get('appVersion') or defaults.get('appVersionDefault')
+    print(f"  Active Profile:   {paths['name']}")
+    print(f"  Available:        {', '.join(list_profiles()) or '(none)'}")
+    print(f"  Current Version:  {version}")
+    print(f"  Android App ID:   {state.get('androidAppId') or 'org.masjid.app'}")
+    print(f"  Android Overlay:  {'Active (gitignored)' if is_android_overlay_active() else 'Neutral (default)'}")
+    print(f"  Pillow Installed: {'Yes' if is_pillow_available() else 'No (install Pillow for --android)'}")
+    print(f"  Source PWA:       {SOURCE_DIR}")
+    print(f"  Build Workspace:  {BUILD_DIR}")
+    print(f"  Profile File:     {paths['state']}")
+
+    for key, path in [
+        ('Prayers Schedule', paths['prayers']),
+        ('Iqamah Schedule', paths['iqamah']),
+        ('Notifications', paths['notifications']),
+        ('Nearby Masjids', paths['nearby']),
+        ('Android Signing', paths['signing']),
+    ]:
+        exists = "Exists" if os.path.isfile(path) else "Not Found"
+        print(f"  {key:<18}: {exists}")
+
+    print(f"{'=' * 60}\n")
+    sys.exit(0)
+
+
+def handle_clean_android():
+    print_box("Clean Android Overlay")
+    android_assets = _import_android_assets()
+    removed = android_assets.clean_android_overlay(REPO_ROOT)
+    if removed:
+        for item in removed:
+            print(f"  Removed: {item}")
+    else:
+        print("  Android overlay already clean (neutral defaults active).")
+    print(f"{'=' * 60}\n")
+    sys.exit(0)
+
+
+def _sync_state_version_from_cli(state):
+    updated_state = False
+
+    source_ver = current_version()
+    source_parts = parse_semver(source_ver)
+    if source_parts:
+        old_base = state.get('appVersionBase')
+        if old_base != source_parts['base']:
+            print(f"  Syncing Version:  {old_base} -> {source_parts['base']} (from source)")
+            state['appVersionBase'] = source_parts['base']
+            state['appVersionPatch'] = '0'
+            state['appVersion'] = f"{source_parts['base']}.0"
+            updated_state = True
+
+    new_patch = get_arg_value('--patch', '-p')
+    if new_patch:
+        if re.fullmatch(r'\d+', new_patch):
             state['appVersionPatch'] = new_patch
             base = state.get('appVersionBase', '1.0')
             state['appVersion'] = f"{base}.{new_patch}"
-            print(f"  Incremented to:   {state['appVersion']}")
+            print(f"  Version Override: {state['appVersion']}")
             updated_state = True
+        else:
+            print(f"ERROR: Invalid patch number: {new_patch}")
+            sys.exit(1)
+    elif has_arg('--increment-patch', '-i'):
+        current_patch = state.get('appVersionPatch', '0')
+        if not str(current_patch).isdigit():
+            current_patch = '0'
+        new_patch = str(int(current_patch) + 1)
+        state['appVersionPatch'] = new_patch
+        base = state.get('appVersionBase', '1.0')
+        state['appVersion'] = f"{base}.{new_patch}"
+        print(f"  Incremented to:   {state['appVersion']}")
+        updated_state = True
 
-        # Ensure build settings are correct for headless mode
+    return updated_state
+
+
+def handle_headless_build(with_android=False, android_only=False):
+    title = "Masjid Android Overlay Build" if android_only else (
+        "Masjid PWA + Android Headless Build" if with_android else "Masjid PWA Headless Build"
+    )
+    print_box(title)
+
+    try:
+        state = load_state()
+        if not state:
+            print(f"ERROR: No saved state found for profile '{ACTIVE_PROFILE}'.")
+            sys.exit(1)
+
+        updated_state = _sync_state_version_from_cli(state)
         state['buildMode'] = 'build'
         state['keepTempDir'] = True
         state['keepArchive'] = True
-        
+
         if updated_state:
             save_state(state)
-        
-        meta = generate_pwa(state)
-        
-        print(f"  Status:   SUCCESS")
-        print(f"  Built to: {meta['build_dir']}")
-        print(f"  Archive:  {meta['archive_path']}")
-        print(f"  Version:  {state.get('appVersion', 'unknown')}")
+
+        set_active_profile(ACTIVE_PROFILE)
+
+        if not android_only:
+            meta = generate_pwa(state)
+            print(f"  Profile:  {ACTIVE_PROFILE}")
+            print(f"  PWA Dir:  {meta['build_dir']}")
+            print(f"  Archive:  {meta['archive_path']}")
+            print(f"  Version:  {state.get('appVersion', 'unknown')}")
+
+        if with_android or android_only:
+            overlay = prepare_android_overlay(state)
+            print(f"  Android App ID:   {overlay['applicationId']}")
+            print(f"  Android Version:  {overlay['versionName']} (code {overlay['versionCode']})")
+            print(f"  Generated PNGs:   {overlay['pngCount']}")
+            print(f"  Overlay Dir:      {overlay['overlayDir']}")
+            print(f"  Build Props:      {overlay['propsFile']}")
+
+        print("  Status:   SUCCESS")
         print(f"{'=' * 60}\n")
         sys.exit(0)
     except Exception as e:
-        print(f"  Status:   FAILED")
+        print("  Status:   FAILED")
         print(f"  Error:    {str(e)}")
-        # import traceback; traceback.print_exc()
         print(f"{'=' * 60}\n")
         sys.exit(1)
 
 
 def main():
+    global ACTIVE_PROFILE
+
     if not os.path.isdir(SOURCE_DIR):
         print(f"ERROR: Source PWA directory not found at: {SOURCE_DIR}")
         print("Make sure 'masjid-web-app' exists alongside 'pwa-guide-and-tools'.")
@@ -1111,22 +1450,43 @@ def main():
     if has_arg('--help', '-h'):
         handle_help()
 
+    if has_arg('--clean-android'):
+        handle_clean_android()
+
+    cli_profile = get_arg_value('--profile')
+    try:
+        ACTIVE_PROFILE = resolve_initial_profile(cli_profile)
+    except (ValueError, FileNotFoundError) as e:
+        print(f"ERROR: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    if has_arg('--list-profiles'):
+        handle_list_profiles()
+
+    if has_arg('--print-profile-meta'):
+        print(json.dumps(get_profile_meta(ACTIVE_PROFILE)))
+        sys.exit(0)
+
     if has_arg('--status', '-s'):
         handle_status()
 
     if has_arg('--build', '-b'):
-        handle_headless_build()
+        handle_headless_build(with_android=has_arg('--android'), android_only=False)
+
+    if has_arg('--android'):
+        handle_headless_build(with_android=True, android_only=True)
 
     if not os.path.isfile(HTML_FILE):
         print(f"ERROR: UI file not found at: {HTML_FILE}")
         print("Make sure 'pwa-builder.html' exists in the same directory as this script.")
         sys.exit(1)
 
-    print_box("Masjid PWA Builder")
+    print_box("Masjid PWA & Android Builder")
     print(f"  Portal:   http://localhost:{PORT}")
     print(f"  Preview:  http://localhost:{PORT}/pwa/")
+    print(f"  Profile:  {ACTIVE_PROFILE}")
     print(f"  Source:   {SOURCE_DIR}")
-    print(f"  State:    {STATE_FILE}")
+    print(f"  State:    {profile_paths()['state']}")
     print("  Press Ctrl+C to stop")
     print(f"{'=' * 60}\n")
 

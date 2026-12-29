@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Glass background: green-tinted white for light mode -->
+    <color name="widget_bg_color">#F2F0FDF4</color>
+    <color name="widget_text_primary">#FF064E3B</color>
+    <color name="widget_text_secondary">#CC374151</color>
+    <color name="widget_text_on_accent">#FF064E3B</color>
+
+    <!-- Masjid accent dual palette -->
+    <color name="widget_logo_green">#FF10B981</color>
+    <color name="widget_logo_gold">#FFC27803</color>
+    <color name="widget_highlight">#FFC27803</color>
+
+    <!-- Glass styling -->
+    <color name="widget_glass_stroke">#2210B981</color>
+    <color name="widget_glass_sheen">#18FFFFFF</color>
+    <color name="widget_glass_edge_glow">#0AFFFFFF</color>
+
+    <!-- Chip styling (compact prayer slots) -->
+    <color name="widget_chip_bg">#1410B981</color>
+    <color name="widget_chip_stroke">#2210B981</color>
+    <color name="widget_chip_active_stroke">#55C27803</color>
+</resources>

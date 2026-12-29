@@ -148,12 +148,24 @@
             background: linear-gradient(135deg, #6366f1, #4f46e5);
         }
 
-        .wn-icon-chatbot {
+        .wn-icon-mobile {
             background: linear-gradient(135deg, #f43f5e, #e11d48);
         }
 
         .wn-icon-settings {
             background: linear-gradient(135deg, #0f766e, #115e59);
+        }
+
+        .wn-icon-timetable {
+            background: linear-gradient(135deg, #036335, #10b981);
+        }
+
+        .wn-icon-preview {
+            background: linear-gradient(135deg, #d97706, #db8d0d);
+        }
+
+        .wn-icon-autohide {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
         }
 
         .wn-card-title {
@@ -233,174 +245,187 @@
 <body>
 
     <div class="wn-header">
-        <span class="wn-badge">Version 6.5</span>
+        <span class="wn-badge">Version 11.0.0</span>
         <h1>What's New ✨</h1>
-        <p>Your Masjid App just got a major upgrade with powerful new Islamic tools!</p>
+        <p>Unified Quran media bar, MP3Quran audio hub, bilingual Arabic UI, and printable timetables!</p>
     </div>
 
-    <!-- Advanced Settings -->
+    <!-- Unified Global Media Controls -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-settings">
-                <i class="mdi mdi-shield-alert-outline"></i>
+            <div class="wn-icon-box wn-icon-preview">
+                <i class="mdi mdi-headphones"></i>
             </div>
             <div>
-                <div class="wn-card-title">Advanced Settings</div>
-                <div class="wn-card-subtitle">App Cache Management</div>
+                <div class="wn-card-title">Unified Global Media Controls</div>
+                <div class="wn-card-subtitle">Persistent Player Across Radio &amp; Quran Reader</div>
             </div>
         </div>
         <div class="wn-card-body">
-            You now have full control over the app's local storage. Easily clear basic caches to force updates for
-            prayer times and weather, reset your layout and notification preferences, or perform a full factory reset if
-            the app is malfunctioning.
+            Live Quran Radio, MP3Quran Surahs, and Quran Reader verse&#8209;by&#8209;verse recitations now share one
+            persistent docked media bar across every page. Switch reciters in one tap directly from the bar, expand
+            controls for Speed (0.75&times;&ndash;2&times;), Ayah/Surah Repeat, Range Recitation, Auto&#8209;Next Surah,
+            and Sleep Timer, or minimize to a floating pill. Playback pauses automatically for Azan and Iqamah, with
+            full English (LTR) and Arabic (RTL) support.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag teal">Cache Clearing</span>
-            <span class="wn-tag teal">Factory Reset</span>
+            <span class="wn-tag amber">Persistent Bar</span>
+            <span class="wn-tag amber">Quran &amp; Radio</span>
+            <span class="wn-tag amber">Quick Reciter</span>
+            <span class="wn-tag amber">Speed &amp; Repeat</span>
+            <span class="wn-tag amber">Sleep Timer</span>
         </div>
     </div>
 
-    <!-- Masjid AI Assistant -->
+    <!-- Quran Radio & MP3Quran Hub -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-chatbot">
-                <i class="mdi mdi-robot-outline"></i>
+            <div class="wn-icon-box wn-icon-timetable">
+                <i class="mdi mdi-radio"></i>
             </div>
             <div>
-                <div class="wn-card-title">Masjid AI Assistant (Beta)</div>
-                <div class="wn-card-subtitle">Intelligent Chatbot Integration</div>
+                <div class="wn-card-title">Quran Radio &amp; MP3Quran Hub</div>
+                <div class="wn-card-subtitle">Live Channels + Full MP3Quran Reciters Directory</div>
             </div>
         </div>
         <div class="wn-card-body">
-            Meet our new AI-powered companion, specifically trained on Masjid services and Islamic knowledge. Ask about
-            prayer times, upcoming mosque events, recent news, or even Tajweed rules for Quran recitation. The assistant
-            can also guide you to other local masjids across Dublin and provide direct links to their schedules.
+            The redesigned Quran Radio page now combines curated 24/7 Live Quran Radio stations with the full
+            <strong>MP3Quran.net</strong> directory of reciters, riwayat (Hafs, Warsh, Mujawwad, Muallim), and all 114
+            Surahs. Enjoy instant English &amp; Arabic search, Favorite &amp; Popular Reciter shelves, Continue
+            Listening resume, playback speed, custom repeat counts, auto&#8209;advance, and sleep timer.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag pink">Masjid Context Aware</span>
-            <span class="wn-tag pink">Prayer Time Intelligence</span>
-            <span class="wn-tag pink">Tajweed Guide</span>
-            <span class="wn-tag pink">Local Masjid Directory</span>
+            <span class="wn-tag">Live Radio</span>
+            <span class="wn-tag">MP3Quran.net</span>
+            <span class="wn-tag">Favorites &amp; Resume</span>
+            <span class="wn-tag">EN / AR (RTL)</span>
         </div>
     </div>
 
-    <!-- Quran Reader -->
+    <!-- Arabic Support on Main Prayer Screen -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-quran">
-                <i class="mdi mdi-book-open-page-variant"></i>
+            <div class="wn-icon-box wn-icon-timetable">
+                <i class="mdi mdi-translate"></i>
             </div>
             <div>
-                <div class="wn-card-title">Quran Reader</div>
-                <div class="wn-card-subtitle">Complete Mushaf Experience</div>
+                <div class="wn-card-title">Arabic on Main Prayer Screen</div>
+                <div class="wn-card-subtitle">Live EN / ع Toggle &amp; RTL Layout</div>
             </div>
         </div>
         <div class="wn-card-body">
-            Read the Holy Quran with beautiful Madinah, color&#8209;coded Tajweed, or IndoPak scripts. Listen to
-            recitations from multiple reciters with gapless playback, adjustable speed, and verse&#8209;by&#8209;verse
-            repeat — perfect for memorization. Bookmark your progress, explore multiple translations, and look up Tafsir
-            — all in one place. Enjoy enhanced offline management with smart caching for recitations, translations, and
-            tafsirs, ensuring seamless access even without internet connection.
+            Switch the main prayer schedule between English (LTR) and Arabic (RTL) instantly using the new
+            <strong>ع / EN</strong> button right under the menu button. Prayer cards, dates, Hijri dates, Jumuah labels,
+            countdowns, weather wind units, announcements, and the full&#8209;screen Iqamah overlay all update together
+            and sync with the Monthly and Ramadan timetables.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag">Multiple Reciters</span>
-            <span class="wn-tag">Tajweed Colors</span>
-            <span class="wn-tag">Bookmarks</span>
-            <span class="wn-tag">Tafsir</span>
-            <span class="wn-tag">Translations</span>
-            <span class="wn-tag" style="background: rgba(16, 185, 129, 0.08); color: #059669;">Offline Access</span>
-            <span class="wn-tag" style="background: rgba(16, 185, 129, 0.08); color: #059669;">Smart Caching</span>
+            <span class="wn-tag">Arabic (RTL)</span>
+            <span class="wn-tag">EN / ع Toggle</span>
+            <span class="wn-tag">Synced Language</span>
+            <span class="wn-tag">Auto&#8209;Hide</span>
         </div>
     </div>
 
-    <!-- Prayer Notifications -->
+    <!-- Manual Refresh for Iqamah & Announcements -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-notifications">
-                <i class="mdi mdi-bell-ring-outline"></i>
+            <div class="wn-icon-box wn-icon-autohide">
+                <i class="mdi mdi-refresh"></i>
             </div>
             <div>
-                <div class="wn-card-title">Prayer Notifications</div>
-                <div class="wn-card-subtitle">Browser &amp; Mobile Alerts</div>
+                <div class="wn-card-title">Manual Schedule &amp; Announcements Refresh</div>
+                <div class="wn-card-subtitle">Instant Iqamah &amp; Notices Update</div>
             </div>
         </div>
         <div class="wn-card-body">
-            Stay connected with timely alerts for all five daily prayers. Users
-            can enable custom browser alerts and choose between full Azan or a gentle beep for each prayer.
+            Tap the new refresh button on either the main Today prayer screen (below the language switcher) or the
+            Prayer Times page to immediately fetch the latest Iqamah schedule and announcements without waiting for the
+            cache to expire. The Prayer Times page also displays the last updated timestamp beneath the top&#8209;right
+            header buttons.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag indigo">Azan Notifications</span>
-            <span class="wn-tag indigo">Beep Notifications</span>
-            <span class="wn-tag indigo">Customizable Sounds</span>
+            <span class="wn-tag blue">Manual Refresh</span>
+            <span class="wn-tag blue">Iqamah Settings</span>
+            <span class="wn-tag blue">Announcements</span>
+            <span class="wn-tag blue">Last Updated</span>
         </div>
     </div>
 
-    <!-- Azkar -->
+    <!-- Multi-Day Prayer Preview -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-azkar">
-                <i class="mdi mdi-hands-pray"></i>
+            <div class="wn-icon-box wn-icon-preview">
+                <i class="mdi mdi-calendar-range"></i>
             </div>
             <div>
-                <div class="wn-card-title">Azkar</div>
-                <div class="wn-card-subtitle">Daily Remembrances</div>
+                <div class="wn-card-title">Multi&#8209;Day Prayer Preview</div>
+                <div class="wn-card-subtitle">Swipe or Tap Dots (&minus;3 to +7 Days)</div>
             </div>
         </div>
         <div class="wn-card-body">
-            Browse curated Morning, Evening, and other Azkar categories with Arabic text, English translations, and
-            transliterations. Built&#8209;in counters track your progress toward the recommended repetition counts with
-            satisfying vibration feedback.
+            Check yesterday, the past 3 days, or up to a week ahead right from the main prayer screen. Swipe left or
+            right, use the interactive pagination dots underneath the schedule, or press Left/Right on your TV remote.
+            The live Next Prayer and countdown always remain visible, and the screen automatically returns to Today
+            after 60 seconds of inactivity.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag blue">Morning &amp; Evening</span>
-            <span class="wn-tag blue">Counter Tracking</span>
-            <span class="wn-tag blue">Transliteration</span>
+            <span class="wn-tag amber">&minus;3 to +7 Days</span>
+            <span class="wn-tag amber">Swipe &amp; Dots</span>
+            <span class="wn-tag amber">TV Remote</span>
+            <span class="wn-tag amber">Auto&#8209;Return</span>
         </div>
     </div>
 
-    <!-- Tasbih -->
+    <!-- Auto-Hide Menu & Bell -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-tasbih">
-                <i class="mdi mdi-counter"></i>
+            <div class="wn-icon-box wn-icon-autohide">
+                <i class="mdi mdi-eye-off-outline"></i>
             </div>
             <div>
-                <div class="wn-card-title">Digital Tasbih</div>
-                <div class="wn-card-subtitle">Dhikr Counter</div>
+                <div class="wn-card-title">Auto&#8209;Hide Controls</div>
+                <div class="wn-card-subtitle">Distraction&#8209;Free Display &amp; Bell Fix</div>
             </div>
         </div>
         <div class="wn-card-body">
-            A beautiful, responsive tasbih counter with six preset adhkar — SubhanAllah, Alhamdulillah, Allahu Akbar,
-            and more. Tap to count with a visual progress ring, haptic feedback, and daily statistics to track your
-            remembrance journey.
+            The menu button, language switcher, refresh button, notification bell (stacked neatly along the left edge
+            so it never overlaps prayer cards or dates on small phones), and day preview dots fade out automatically
+            when idle and reappear on any tap or TV remote press. Customize the delay in Display Settings (10s default,
+            or Never).
         </div>
         <div class="wn-tags">
-            <span class="wn-tag amber">Progress Ring</span>
-            <span class="wn-tag amber">Daily Stats</span>
-            <span class="wn-tag amber">Haptic Feedback</span>
+            <span class="wn-tag blue">Auto&#8209;Hide (10s)</span>
+            <span class="wn-tag blue">Display Settings</span>
+            <span class="wn-tag blue">Clean TV Mode</span>
+            <span class="wn-tag blue">Mobile Fix</span>
         </div>
     </div>
 
-    <!-- Qiblah -->
+    <!-- Unified Monthly, Yearly & Ramadan Timetables -->
     <div class="wn-card">
         <div class="wn-card-head">
-            <div class="wn-icon-box wn-icon-qiblah">
-                <i class="mdi mdi-compass"></i>
+            <div class="wn-icon-box wn-icon-timetable">
+                <i class="mdi mdi-calendar-month"></i>
             </div>
             <div>
-                <div class="wn-card-title">Live Qiblah Finder</div>
-                <div class="wn-card-subtitle">Dynamic Bearing Detection</div>
+                <div class="wn-card-title">Unified Timetables &amp; Imsakia</div>
+                <div class="wn-card-subtitle">Multi&#8209;Year, Bilingual (EN/AR) &amp; 1&#8209;Page Print</div>
             </div>
         </div>
         <div class="wn-card-body">
-            Find the Qiblah accurately from anywhere in the world. Use your device's GPS and sensors for a live compass
-            experience, or rely on our built&#8209;in IP&#8209;based estimation for a quick check. The app automatically
-            calculates the precise bearing to Makkah based on your current location.
+            Monthly, yearly, and Ramadan Imsakia schedules now share one unified view with cross&#8209;year navigation
+            (&minus;1 to +5 years), live English (LTR) &amp; Arabic (RTL) switching, Islamic milestones, DST transition
+            badges, and proper Arabic fasting duration formatting. Ramadan Imsakia always shows Day 30 (with an expected
+            Eid note when 29 days are calculated) and highlights the Last 10 Days. Export 1&#8209;page Month or Imsakia
+            PDFs, full&#8209;year PDFs, UTF&#8209;8 CSVs, or print cleanly on a single A4 page with your Masjid logo.
         </div>
         <div class="wn-tags">
-            <span class="wn-tag" style="background: rgba(139, 92, 246, 0.08); color: #7c3aed;">Live Compass</span>
-            <span class="wn-tag" style="background: rgba(139, 92, 246, 0.08); color: #7c3aed;">GPS Support</span>
-            <span class="wn-tag" style="background: rgba(139, 92, 246, 0.08); color: #7c3aed;">IP Fallback</span>
+            <span class="wn-tag">Multi&#8209;Year</span>
+            <span class="wn-tag">Ramadan Imsakia</span>
+            <span class="wn-tag">EN / AR (RTL)</span>
+            <span class="wn-tag">1&#8209;Page Print / PDF</span>
+            <span class="wn-tag">CSV Export</span>
         </div>
     </div>
 

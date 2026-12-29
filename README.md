@@ -1,6 +1,6 @@
-# Masjid PWA
+# Masjid PWA & Android App
 
-A high-performance, premium Progressive Web Application (PWA) designed to serve as a digital hub for any Masjid. It combines a modern UI/UX with essential Islamic features, providing a seamless experience across mobile, tablet, and desktop devices.
+A high-performance, white-label **Progressive Web Application (PWA)** and **Capacitor 8 Android App** designed to serve as a digital hub for any Masjid. It combines a modern UI/UX with essential Islamic features across mobile, tablet, desktop, **Android TV**, **Home-Screen Widgets**, and **Android Auto**.
 
 ## 📸 Screenshots
 
@@ -37,71 +37,153 @@ A high-performance, premium Progressive Web Application (PWA) designed to serve 
 
 ## ✨ Features
 
-- 🕋 **Dynamic Prayer Times**: Real-time Adhan and Iqamah tracking with automated countdowns and congregation alerts.
-- 📅 **Interactive Timetables**: Full yearly prayer schedules with support for multiple Jumuah shifts and automatic seasonal adjustments.
-- 📖 **Digital Quran**: A full-featured Quran reader with multi-language translations and high-quality audio recitations.
-- 📻 **Quran Radio**: 24/7 streaming Quran radio service integrated directly into the sidebar.
-- 🧭 **Qiblah Finder**: A real-time, browser-based Qiblah compass for accurate prayer direction.
-- 📍 **Nearby Masjids**: Interactive map to help community members find local prayer spaces and services.
-- 📢 **Smart Notifications**: Overlay system for urgent announcements, events, and community news.
-- 🤖 **AI Chatbot**: A contextualized AI assistant capable of answering questions about the Masjid, prayer times, and basic Islamic knowledge.
-- 🌓 **Celestial Tracking**: Dynamic sun and moon positioning based on the Masjid's specific GPS coordinates.
-- 🌤️ **Weather Forecast**: Real-time local weather updates and forecasts powered by the Masjid's geolocation.
-- 📱 **PWA Ready**: Fully installable as an app on iOS, Android, and Desktop with offline caching capabilities.
+- 🕋 **Dynamic Prayer Times (EN / العربية):** Real-time Adhan & Iqamah tracking, multi-day preview (`-3` to `+7` days), countdowns, Hijri observation support, and manual refresh for live schedules.
+- 📅 **Unified Yearly & Ramadan Timetables:** Full yearly schedules, multiple Jumuah shifts, automatic DST/seasonal adjustments, and printable PDF export.
+- 📖 **Digital Quran Reader (EN / العربية):** Offline-cacheable Surah/Juz reader with vocalized Arabic titles, Tajweed color rules, translations, tafsir, bookmarks, and unified global audio playback.
+- 📻 **Quran Radio & MP3Quran:** Live Quran radio streams plus full reciter/surah streaming from MP3Quran.net with speed control, repeat, auto-advance, favorites, and a global persistent media bar.
+- 🔔 **Native Android Azan Notifications:** Exact-alarm `AlarmManager` scheduling + `mediaPlayback` foreground service for full Azan playback (Android 12–17 compliant) with Stop button and DND/Silent respect.
+- 🧩 **Android Home-Screen Widgets:** Three configurable glassmorphic prayer widgets (Compact 4×1, Current Prayer 2×1, Next Prayer 2×1) with opacity settings and Friday Jumuah support.
+- 🚗 **Android Auto & Android TV:** Native `MasjidMediaService` for Quran/Radio & spoken TTS prayer times in Android Auto, plus Android TV Leanback banner and D-pad navigation.
+- 🧭 **Qiblah Finder, Azkar, Tasbih, Events, Posts & Donations:** Complete masjid digital hub with Light/Dark themes and full offline Service Worker caching.
 
 ---
 
-## 🛠️ Customization
+## 🛠️ Customization (Multi-Profile PWA & Android Builder)
 
-The application is designed to be "agnostic," meaning all masjid-specific data is centralized in configuration files. The easiest way to produce a customized package is by using the provided **PWA Builder**.
+The codebase is 100% **white-label / masjid-agnostic**. All masjid-specific branding, schedules, logos, and Android settings live inside isolated profiles under `pwa-guide-and-tools/profiles/<your-masjid>/` — which are **automatically gitignored** (only `profiles/example/` is tracked as a neutral template).
 
-### Using the PWA Builder
-
-The builder provides a user-friendly web interface to customize your PWA without touching the code.
+### Interactive Builder Portal
 
 ![PWA Builder Portal](docs/screenshots/masjid-portal-builder-1.png)
 
-1. Navigate to the tools directory:
-   ```bash
-   cd pwa-guide-and-tools
-   ```
+```bash
+python3 pwa-guide-and-tools/pwa-builder.py
+```
 
-2. Start the builder portal:
-   ```bash
-   python3 pwa-builder.py
-   ```
+Open `http://localhost:8080`, click **+ New Profile** to create a private gitignored profile for your masjid, configure your PWA & Android settings (including Hex/RGB colors, custom logos, and schedules), and build the customized PWA or prepare the Android overlay.
 
-3. Open the provided URL (usually `http://localhost:8080`) in your browser.
-4. Fill in your Masjid's details, upload logos, and configure features.
-5. Save your state and build the customized package.
+### Headless CLI
 
-For more advanced usage and CLI commands, refer to the README in the [pwa-guide-and-tools](pwa-guide-and-tools/) directory.
+```bash
+# 1. Clone the neutral sample into your private gitignored profile
+cp -r pwa-guide-and-tools/profiles/example pwa-guide-and-tools/profiles/my-masjid
+
+# 2. Edit profiles/my-masjid/profile.json & custom-masjid-logo.png, then build:
+python3 pwa-guide-and-tools/pwa-builder.py --profile my-masjid -b --android
+```
+
+See [pwa-guide-and-tools/README.md](pwa-guide-and-tools/README.md) for all builder options.
 
 ---
 
-## 🚀 Running Locally
+## 🚀 Running the PWA Locally
 
-To run the web application locally for testing:
+```bash
+cd masjid-web-app
+python3 -m http.server 9000
+```
 
-1. Navigate to the web app directory:
-   ```bash
-   cd masjid-web-app
-   ```
-2. Serve the directory using a local web server (e.g., Live Server in VS Code, or Python's HTTP server):
-   ```bash
-   python3 -m http.server 9000
-   ```
-3. Open `http://localhost:9000` in your browser.
+Open `http://localhost:9000` in your browser.
+
+---
+
+## 🤖 Building the Android App (Capacitor 8)
+
+All per-masjid Android icons (24 mipmaps), light/dark splashes (26 PNGs), monochrome notification icons (`ic_stat_masjid.png`), Android TV banner (`ic_banner.png`), branding strings, and Gradle `applicationId`/`versionCode` are auto-generated into gitignored `android/app/src/masjidCustom/` and `android/app/masjid-build.properties`, keeping tracked files clean.
+
+### 1. Prerequisites (Linux / WSL2 Ubuntu)
+
+```bash
+# Install OpenJDK 21 and Python Pillow (for auto-generating the 56 Android PNGs)
+sudo apt update
+sudo apt install -y openjdk-21-jdk git curl unzip zip python3 python3-pil
+
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export PATH="$JAVA_HOME/bin:$PATH"
+
+# Install Capacitor dependencies (Node.js >= 22 required)
+npm install
+```
+
+### 2. Download & Configure the Android SDK (`compileSdk = 36`)
+
+```bash
+mkdir -p ~/Android/Sdk/cmdline-tools
+cd /tmp
+wget -O commandlinetools-linux.zip \
+  https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+unzip -q commandlinetools-linux.zip
+mkdir -p ~/Android/Sdk/cmdline-tools/latest
+mv cmdline-tools/* ~/Android/Sdk/cmdline-tools/latest/
+
+export ANDROID_SDK_ROOT="$HOME/Android/Sdk"
+export ANDROID_HOME="$ANDROID_SDK_ROOT"
+export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+
+sdkmanager --sdk_root="$ANDROID_SDK_ROOT" \
+  "platform-tools" \
+  "platforms;android-36" \
+  "build-tools;36.1.0"
+
+yes | sdkmanager --sdk_root="$ANDROID_SDK_ROOT" --licenses
+```
+
+### 3. Build APK or Play Store App Bundle (AAB)
+
+```bash
+# Customized debug APK (for local phone/emulator testing)
+./pwa-guide-and-tools/android_build.sh --profile my-masjid
+
+# Clean neutral white-label APK (org.masjid.app) with zero custom profile
+./pwa-guide-and-tools/android_build.sh --neutral
+
+# Signed release APK (direct install / sideloading / Android TV)
+./pwa-guide-and-tools/android_build.sh --profile my-masjid --release
+
+# Signed Play Store App Bundle (.aab)
+./pwa-guide-and-tools/android_build.sh --profile my-masjid --bundle
+```
+
+Final builds are copied to `android-build/` at the repository root.
+
+### 4. Generate Android Release Signing Keys
+
+Before distributing release APKs or uploading to Google Play, generate a dedicated 4096-bit RSA PKCS12 keystore **outside** this Git repository:
+
+```bash
+python3 pwa-guide-and-tools/generate-android-signing-key.py --profile my-masjid
+```
+
+This creates `~/.android-signing/my-masjid-release.jks` (`chmod 600`) and wires it into gitignored `pwa-guide-and-tools/profiles/my-masjid/signing.properties` (`chmod 600`). Back up the `.jks` keystore file, `storePassword`, `keyAlias`, and `keyPassword` together in a password vault (e.g., Bitwarden, 1Password, KeePass) plus an encrypted offline copy.
+
+### Android Build Concepts (For New Android Developers)
+- **`.apk` vs. `.aab`:** Use `.apk` (`--release` or debug) for direct installation on phones, emulators, and Android TV. Use `.aab` (`--bundle`) for Google Play Store uploads.
+- **Debug vs. Release upgrades:** Android blocks installing a release-signed APK over a debug APK — uninstall any debug build once before switching to release builds.
+- **`namespace` vs. `applicationId`:** `namespace` stays fixed at `org.masjid.app` in Java/Manifest; your masjid's unique `applicationId` (e.g. `com.mymasjid.app`) is injected at build time from your profile.
+
+---
+
+## ⚙️ CI, Unit Tests & Automated Releases (GitHub Actions)
+
+- **CI (`.github/workflows/ci.yml`):** Runs automatically on pushes and PRs to `main` and `masjid-android-app`:
+  - `npm test` (`scripts/ci-validate-pwa.js`) — validates `version.js`, all JS/JSON files, `pwa-builder.html` scripts, Service Worker precache paths, and `capacitor.config.js`.
+  - `python3 -m unittest discover -s pwa-guide-and-tools/tests -v` — tests `pwa-builder.py` and 56-PNG `android_assets.py` generation.
+  - `./gradlew testDebugUnitTest` & `./gradlew assembleDebug` — runs Android JUnit tests and builds a neutral `org.masjid.app` debug APK artifact.
+- **Releases (`.github/workflows/release.yml`):** Triggered by pushing a version tag (`git tag v11.30.0 && git push origin v11.30.0`) or via **Actions → Run workflow**:
+  - Runs the full test suite first, then publishes a GitHub Release with:
+    - `masjid-pwa-v<version>.tar.gz` (generic white-label PWA archive)
+    - `masjid-app-v<version>.apk` (signed release APK if optional GitHub Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` are set, otherwise `masjid-app-v<version>-debug.apk`)
+    - `SHA256SUMS.txt`
 
 ---
 
 ## 🎗️ Credits & Attributions
 
-Special thanks to the following open-source projects and services that make this app possible:
+Special thanks to the open-source projects and APIs that make this app possible:
 
-- **[Quran.com](https://quran.com/)**: For providing the excellent API used for the Digital Quran and translations.
-- **[jsPDF](https://github.com/parallax/jsPDF)**: For the core PDF generation capabilities.
-- **[jspdf-autotable](https://github.com/simonbengtsson/jspdf-autotable)**: For the jsPDF plugin used to generate schedule tables.
+- **[Quran.com](https://quran.com/)** & **[MP3Quran.net](https://mp3quran.net/)**: Digital Quran text, translations, tafsir, and recitations.
+- **[Capacitor](https://capacitorjs.com/)**: Cross-platform native Android bridge.
+- **[jsPDF](https://github.com/parallax/jsPDF)** & **[jspdf-autotable](https://github.com/simonbengtsson/jspdf-autotable)**: Printable yearly prayer timetable PDFs.
 
 ---
 

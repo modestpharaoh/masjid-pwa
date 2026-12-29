@@ -1,0 +1,1109 @@
+/* ============================================================
+   Quran Radio & MP3Quran Audio Hub (radio.html)
+   Follows standard PWA subpage shell (style-static.css) with
+   full Light/Dark theme and English (LTR) / Arabic (RTL) support.
+   ============================================================ */
+
+html,
+body {
+    overflow: hidden !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: stretch !important;
+}
+
+.radio-lang-btn {
+    font-size: 0.95rem !important;
+    font-weight: 700;
+    font-family: inherit;
+}
+
+.radio-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* ── Top Segmented Section Tabs ── */
+.radio-tabs {
+    display: inline-flex;
+    align-self: center;
+    background: rgba(var(--primary-green-rgb), 0.08);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.18);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 4px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.dark-mode .radio-tabs {
+    background: rgba(var(--primary-gold-rgb), 0.08);
+    border-color: rgba(var(--primary-gold-rgb), 0.24);
+}
+
+.radio-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+}
+
+.radio-tab-btn.active {
+    background: var(--primary-green);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(var(--primary-green-rgb), 0.28);
+}
+
+.dark-mode .radio-tab-btn.active {
+    background: var(--primary-gold);
+    color: #061a12;
+    box-shadow: 0 2px 8px rgba(var(--primary-gold-rgb), 0.3);
+}
+
+/* ── Panels & Subviews ── */
+.radio-panel,
+.mp3-subview {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.radio-panel.active,
+.mp3-subview.active {
+    display: flex;
+}
+
+.radio-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 2px 14px;
+}
+
+/* ── Search & Filter Controls ── */
+.radio-controls-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-shrink: 0;
+}
+
+.radio-controls-bar.compact {
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.radio-search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.radio-search-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card-bg);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.2);
+    border-radius: 12px;
+    padding: 0 12px;
+    height: 40px;
+    box-sizing: border-box;
+}
+
+.dark-mode .radio-search-wrap {
+    border-color: rgba(var(--primary-gold-rgb), 0.25);
+}
+
+.radio-search-wrap i {
+    color: var(--primary-green);
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+
+.dark-mode .radio-search-wrap i {
+    color: var(--primary-gold);
+}
+
+.radio-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 0.9rem;
+    font-family: inherit;
+    outline: none;
+}
+
+.radio-search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
+.radio-mini-icon-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--primary-green-rgb), 0.2);
+    background: rgba(var(--primary-green-rgb), 0.08);
+    color: var(--primary-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+}
+
+.dark-mode .radio-mini-icon-btn {
+    border-color: rgba(var(--primary-gold-rgb), 0.25);
+    background: rgba(var(--primary-gold-rgb), 0.1);
+    color: var(--primary-gold);
+}
+
+.radio-mini-icon-btn:hover {
+    background: rgba(var(--primary-green-rgb), 0.18);
+}
+
+.radio-filter-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.radio-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgba(var(--primary-green-rgb), 0.2);
+    background: rgba(var(--primary-green-rgb), 0.06);
+    color: var(--text-secondary);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
+}
+
+.dark-mode .radio-chip {
+    border-color: rgba(var(--primary-gold-rgb), 0.24);
+    background: rgba(var(--primary-gold-rgb), 0.07);
+}
+
+.radio-chip.active {
+    background: var(--primary-green);
+    border-color: var(--primary-green);
+    color: #ffffff;
+}
+
+.dark-mode .radio-chip.active {
+    background: var(--primary-gold);
+    border-color: var(--primary-gold);
+    color: #061a12;
+}
+
+/* ── Live Radio Cards Grid ── */
+.radio-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+@media (min-width: 640px) {
+    .radio-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.radio-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.15);
+    border-radius: 16px;
+    padding: 12px 14px;
+    cursor: pointer;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.18s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.dark-mode .radio-card {
+    border-color: rgba(var(--primary-gold-rgb), 0.18);
+}
+
+.radio-card:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary-green);
+}
+
+.dark-mode .radio-card:hover {
+    border-color: var(--primary-gold);
+}
+
+.radio-card.active {
+    background: rgba(var(--primary-gold-rgb), 0.14);
+    border-color: var(--primary-gold);
+}
+
+.radio-card-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.radio-icon-wrap {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    border-radius: 12px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+}
+
+.dark-mode .radio-icon-wrap {
+    background: #10261c;
+}
+
+.radio-logo {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+}
+
+.radio-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.radio-name {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.radio-sub-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    min-width: 0;
+}
+
+.radio-location {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.live-pill {
+    display: none;
+    font-size: 0.64rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.dark-mode .live-pill {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fca5a5;
+}
+
+.radio-card.active.is-playing .live-pill {
+    display: inline-block;
+}
+
+.radio-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.fav-star-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+
+.fav-star-btn:hover {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.fav-star-btn.is-fav {
+    color: var(--primary-gold);
+    opacity: 1;
+}
+
+.card-play-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    border: none;
+    background: var(--primary-green);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(var(--primary-green-rgb), 0.28);
+    transition: transform 0.15s ease, background 0.2s ease;
+}
+
+.dark-mode .card-play-btn {
+    background: rgba(var(--primary-gold-rgb), 0.22);
+    color: var(--primary-gold);
+    box-shadow: none;
+}
+
+.radio-card.active .card-play-btn,
+.surah-row.active .card-play-btn {
+    background: var(--primary-gold);
+    color: #061a12;
+}
+
+/* Equalizer Animation */
+.playing-eq {
+    display: none;
+    align-items: flex-end;
+    gap: 2.5px;
+    height: 14px;
+}
+
+.is-playing .playing-eq {
+    display: inline-flex;
+}
+
+.playing-eq span {
+    width: 2.5px;
+    background: var(--primary-gold);
+    border-radius: 1px;
+    animation: radioEq 0.95s infinite ease-in-out;
+}
+
+.playing-eq span:nth-child(1) { animation-delay: -0.2s; }
+.playing-eq span:nth-child(2) { animation-delay: -0.45s; }
+.playing-eq span:nth-child(3) { animation-delay: -0.7s; }
+
+@keyframes radioEq {
+    0%, 100% { height: 4px; }
+    50% { height: 14px; }
+}
+
+/* ── MP3Quran Resume Card ── */
+.mp3-resume-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(var(--primary-gold-rgb), 0.16), rgba(var(--primary-green-rgb), 0.12));
+    border: 1px solid rgba(var(--primary-gold-rgb), 0.45);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mp3-resume-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.mp3-resume-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 50%;
+    background: var(--primary-gold);
+    color: #061a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+.mp3-resume-text {
+    min-width: 0;
+    flex: 1;
+}
+
+.mp3-resume-kicker {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #9a5f00;
+}
+
+.dark-mode .mp3-resume-kicker {
+    color: #fde68a;
+}
+
+.mp3-resume-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp3-resume-sub {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp3-resume-dismiss {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 4px;
+    opacity: 0.65;
+}
+
+/* ── Popular & Favorite Reciters Shelves (wrapped compact pills) ── */
+.mp3-popular-wrap {
+    margin-bottom: 10px;
+}
+
+.mp3-section-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mp3-popular-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.popular-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(var(--primary-green-rgb), 0.22);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease;
+}
+
+.dark-mode .popular-pill {
+    border-color: rgba(var(--primary-gold-rgb), 0.26);
+}
+
+.popular-pill:hover {
+    border-color: var(--primary-gold);
+    transform: translateY(-1px);
+}
+
+.popular-pill i {
+    color: var(--primary-gold);
+    font-size: 0.85rem;
+}
+
+.fav-reciter-pill {
+    border-color: rgba(var(--primary-gold-rgb), 0.42);
+    background: rgba(var(--primary-gold-rgb), 0.09);
+    padding-inline-end: 5px;
+}
+
+.pill-remove-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+    font-size: 0.75rem;
+    padding: 0;
+    margin-inline-start: 2px;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.dark-mode .pill-remove-btn {
+    background: rgba(239, 68, 68, 0.24);
+    color: #fca5a5;
+}
+
+.pill-remove-btn:hover {
+    background: #ef4444;
+    color: #ffffff;
+    transform: scale(1.1);
+}
+
+.pill-remove-btn i {
+    color: inherit;
+    font-size: 0.75rem;
+}
+
+/* ── Reciters Directory Grid ── */
+.mp3-count-row {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+}
+
+.reciters-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+@media (min-width: 640px) {
+    .reciters-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.reciter-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.14);
+    border-radius: 14px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, transform 0.15s ease, background 0.18s ease;
+}
+
+.dark-mode .reciter-card {
+    border-color: rgba(var(--primary-gold-rgb), 0.18);
+}
+
+.reciter-card:hover {
+    border-color: var(--primary-green);
+    transform: translateY(-1px);
+}
+
+.dark-mode .reciter-card:hover {
+    border-color: var(--primary-gold);
+}
+
+.reciter-card.active {
+    background: rgba(var(--primary-gold-rgb), 0.13);
+    border-color: var(--primary-gold);
+}
+
+.reciter-avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 11px;
+    background: rgba(var(--primary-green-rgb), 0.12);
+    color: var(--primary-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.dark-mode .reciter-avatar {
+    background: rgba(var(--primary-gold-rgb), 0.16);
+    color: var(--primary-gold);
+}
+
+.reciter-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.reciter-name {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.reciter-sub {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+.reciter-chevron {
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    opacity: 0.6;
+}
+
+[dir="rtl"] .reciter-chevron,
+[dir="rtl"] .mp3-back-btn i {
+    transform: scaleX(-1);
+}
+
+/* ── Reciter Detail / Surah Browser ── */
+.mp3-detail-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.mp3-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid rgba(var(--primary-gold-rgb), 0.45);
+    background: linear-gradient(135deg, rgba(var(--primary-gold-rgb), 0.16), rgba(var(--primary-green-rgb), 0.12));
+    color: var(--text-primary);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(var(--primary-gold-rgb), 0.16);
+    transition: transform 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+}
+
+.mp3-back-btn i {
+    color: var(--primary-gold);
+}
+
+.mp3-back-btn:hover {
+    border-color: var(--primary-gold);
+    transform: translateY(-1px);
+}
+
+.dark-mode .mp3-back-btn {
+    background: linear-gradient(135deg, rgba(var(--primary-gold-rgb), 0.2), rgba(var(--primary-green-rgb), 0.18));
+    border-color: rgba(var(--primary-gold-rgb), 0.5);
+    color: #fde68a;
+}
+
+.mp3-detail-title-wrap {
+    min-width: 0;
+    flex: 1;
+}
+
+.mp3-detail-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mp3-detail-sub {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.mp3-moshaf-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.radio-select {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(var(--primary-green-rgb), 0.25);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dark-mode .radio-select {
+    border-color: rgba(var(--primary-gold-rgb), 0.3);
+    background: #0c261b;
+    color: #f0fdf4;
+}
+
+.radio-select.compact {
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.76rem;
+}
+
+/* ── Playback Preferences Strip ── */
+.mp3-prefs-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    background: rgba(var(--primary-green-rgb), 0.06);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.14);
+    flex-shrink: 0;
+}
+
+.dark-mode .mp3-prefs-strip {
+    background: rgba(var(--primary-gold-rgb), 0.06);
+    border-color: rgba(var(--primary-gold-rgb), 0.2);
+}
+
+.mp3-pref-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.mp3-pref-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.mp3-pref-lbl i {
+    color: var(--primary-green);
+    font-size: 0.95rem;
+}
+
+.dark-mode .mp3-pref-lbl i {
+    color: var(--primary-gold);
+}
+
+.mp3-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgba(var(--primary-green-rgb), 0.22);
+    border-radius: 999px;
+    padding: 1px 5px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.dark-mode .mp3-stepper {
+    border-color: rgba(var(--primary-gold-rgb), 0.3);
+}
+
+.mp3-stepper button {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(var(--primary-green-rgb), 0.12);
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+}
+
+.dark-mode .mp3-stepper button {
+    background: rgba(var(--primary-gold-rgb), 0.2);
+}
+
+.mp3-live-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(var(--primary-gold-rgb), 0.2);
+    color: #8a5600;
+    white-space: nowrap;
+}
+
+.dark-mode .mp3-live-badge {
+    color: #fde68a;
+}
+
+/* ── Surahs List ── */
+.surahs-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+}
+
+@media (min-width: 720px) {
+    .surahs-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.surah-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--card-bg);
+    border: 1px solid rgba(var(--primary-green-rgb), 0.13);
+    border-radius: 13px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+}
+
+.dark-mode .surah-row {
+    border-color: rgba(var(--primary-gold-rgb), 0.16);
+}
+
+.surah-row:hover {
+    border-color: var(--primary-green);
+}
+
+.dark-mode .surah-row:hover {
+    border-color: var(--primary-gold);
+}
+
+.surah-row.active {
+    background: rgba(var(--primary-gold-rgb), 0.14);
+    border-color: var(--primary-gold);
+}
+
+.surah-num {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    border-radius: 10px;
+    background: rgba(var(--primary-green-rgb), 0.1);
+    color: var(--primary-green);
+    font-size: 0.8rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.dark-mode .surah-num {
+    background: rgba(var(--primary-gold-rgb), 0.14);
+    color: var(--primary-gold);
+}
+
+.surah-row.active .surah-num {
+    background: var(--primary-gold);
+    color: #061a12;
+}
+
+.surah-info {
+    min-width: 0;
+    flex: 1;
+}
+
+.surah-name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+}
+
+.surah-primary {
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.surah-secondary {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.surah-meta {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    margin-top: 2px;
+}
+
+.surah-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.surah-row .card-play-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 1.1rem;
+}
+
+/* ── Empty & Loading States ── */
+.radio-state-box {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--text-secondary);
+    font-size: 0.92rem;
+}
+
+.radio-state-box i {
+    display: block;
+    font-size: 2.2rem;
+    margin-bottom: 8px;
+    color: var(--primary-gold);
+}
+
+.radio-retry-btn {
+    margin-top: 12px;
+    border: 1px solid var(--primary-green);
+    background: var(--primary-green);
+    color: #ffffff;
+    border-radius: 999px;
+    padding: 7px 18px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.dark-mode .radio-retry-btn {
+    border-color: var(--primary-gold);
+    background: var(--primary-gold);
+    color: #061a12;
+}
+
+/* BiDi Helpers */
+.bidi-time {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+    display: inline-block;
+}
+
+.bidi-rtl-dur {
+    direction: rtl;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+    display: inline-block;
+}
+
+/* Focus states for Android TV / Keyboard D-Pad */
+.radio-card:focus,
+.reciter-card:focus,
+.surah-row:focus,
+.radio-chip:focus,
+.radio-tab-btn:focus,
+.popular-pill:focus {
+    outline: 3px solid rgba(var(--primary-gold-rgb), 0.7) !important;
+    outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+    .radio-tab-btn {
+        padding: 6px 12px;
+        font-size: 0.82rem;
+    }
+
+    .mp3-prefs-strip {
+        gap: 6px;
+        padding: 7px 8px;
+    }
+}

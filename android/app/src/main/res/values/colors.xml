@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Masjid Brand Palette (matches PWA) -->
+    <color name="colorPrimary">#10b981</color>
+    <color name="colorPrimaryDark">#036335</color>
+    <color name="colorPrimaryLight">#059952</color>
+    <color name="colorAccent">#db8d0d</color>
+
+    <!-- Backgrounds -->
+    <color name="bgColor">#f0fdf4</color>
+    <color name="bgColorDark">#08100c</color>
+
+    <!-- Text -->
+    <color name="textPrimary">#064e3b</color>
+    <color name="textSecondary">#374151</color>
+</resources>
