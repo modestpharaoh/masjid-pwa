@@ -62,6 +62,10 @@ signing.properties
 *.jks
 *.keystore
 
+# WordPress plugin packaged release archives
+wp-plugin/dist/
+wp-plugin/*.zip
+
 # Root APK/AAB build outputs & reference directories
 release-assets/
 android-build/

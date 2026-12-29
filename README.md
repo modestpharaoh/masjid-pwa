@@ -1,6 +1,6 @@
-# Masjid PWA & Android App
+# Masjid PWA, Android App & WordPress Plugin
 
-A high-performance, white-label **Progressive Web Application (PWA)** and **Capacitor 8 Android App** designed to serve as a digital hub for any Masjid. It combines a modern UI/UX with essential Islamic features across mobile, tablet, desktop, **Android TV**, **Home-Screen Widgets**, and **Android Auto**.
+A high-performance, white-label **Progressive Web Application (PWA)**, **Capacitor 8 Android App**, and **WordPress Manager Plugin** designed to serve as a complete digital hub for any Masjid. It combines a modern UI/UX with essential Islamic features across mobile, tablet, desktop, **Android TV**, **Home-Screen Widgets**, **Android Auto**, and **WordPress** websites.
 
 ## 📸 Screenshots
 
@@ -45,6 +45,7 @@ A high-performance, white-label **Progressive Web Application (PWA)** and **Capa
 - 🧩 **Android Home-Screen Widgets:** Three configurable glassmorphic prayer widgets (Compact 4×1, Current Prayer 2×1, Next Prayer 2×1) with opacity settings and Friday Jumuah support.
 - 🚗 **Android Auto & Android TV:** Native `MasjidMediaService` for Quran/Radio & spoken TTS prayer times in Android Auto, plus Android TV Leanback banner and D-pad navigation.
 - 🧭 **Qiblah Finder, Azkar, Tasbih, Events, Posts & Donations:** Complete masjid digital hub with Light/Dark themes and full offline Service Worker caching.
+- 🧩 **WordPress Plugin (`Masjid PWA Manager`):** Upload & serve Production/Staging PWA releases directly from WP Admin, edit `iqamah-settings.json` & `notifications.json` visually with non-admin RBAC, serve `/wp-json/dpt/v1/prayertime`, and embed views with zero custom HTML via `[masjid_pwa]` or Gutenberg blocks.
 
 ---
 
@@ -163,16 +164,39 @@ This creates `~/.android-signing/my-masjid-release.jks` (`chmod 600`) and wires 
 
 ---
 
+## 🧩 WordPress Integration (`Masjid PWA Manager` Plugin)
+
+If your masjid runs a **WordPress** website, the included white-label plugin under [`wp-plugin/masjid-pwa-manager/`](wp-plugin/masjid-pwa-manager/) eliminates manual Apache/Nginx file uploads, custom cron jobs, and iframe snippets:
+
+- **Production & Staging PWA Slots:** Upload `.tar.gz` / `.zip` packages built by `pwa-builder.py` directly in **WP Admin → Masjid PWA → PWA Releases**, test safely on a Development URL, promote **Dev → Production** in one click, and roll back automatically from saved backups.
+- **Visual & JSON Schedule Editors:** Manage `wp-content/app-config/iqamah-settings.json` and `notifications.json` with collapsible cards, drag-and-drop sorting, a live prayer preview calculator, Import/Export JSON, and 20-revision restore history.
+- **Non-Admin Delegation (RBAC):** Includes a dedicated **`Masjid Schedule Manager`** WordPress role (plus a per-role permission matrix) so Imams or committee members can update prayer schedules and announcements without Administrator access.
+- **Native Legacy Prayer API:** Serves `/wp-json/dpt/v1/prayertime?filter=today|month|year` directly from WordPress with transient caching and optional static JSON mirroring.
+- **Zero-Code Page Embeds:** Insert `[masjid_pwa]`, `[masjid_prayers]`, or the native **`Masjid PWA Embed`** Gutenberg block into any WordPress page with zero custom HTML.
+
+### Build & Install the Plugin ZIP
+
+```bash
+./wp-plugin/build-zip.sh
+# -> wp-plugin/dist/masjid-pwa-manager-v<version>.zip
+```
+
+Upload the generated ZIP via **WP Admin → Plugins → Add New → Upload Plugin** (or download it directly from GitHub Releases). See [wp-plugin/TESTING-AND-INSTALL-GUIDE.md](wp-plugin/TESTING-AND-INSTALL-GUIDE.md) and [wp-plugin/masjid-pwa-manager/README.md](wp-plugin/masjid-pwa-manager/README.md) for full setup and migration instructions.
+
+---
+
 ## ⚙️ CI, Unit Tests & Automated Releases (GitHub Actions)
 
-- **CI (`.github/workflows/ci.yml`):** Runs automatically on pushes and PRs to `main` and `masjid-android-app`:
+- **CI (`.github/workflows/ci.yml`):** Runs automatically on pushes and PRs to `main`, `masjid-android-app`, and `wp-plugin`:
   - `npm test` (`scripts/ci-validate-pwa.js`) — validates `version.js`, all JS/JSON files, `pwa-builder.html` scripts, Service Worker precache paths, and `capacitor.config.js`.
   - `python3 -m unittest discover -s pwa-guide-and-tools/tests -v` — tests `pwa-builder.py` and 56-PNG `android_assets.py` generation.
   - `./gradlew testDebugUnitTest` & `./gradlew assembleDebug` — runs Android JUnit tests and builds a neutral `org.masjid.app` debug APK artifact.
+  - **WordPress Plugin CI (`wp-plugin-ci`):** Runs PHP 8.3 `php -l` across all plugin PHP files, `node --check` on admin JS, packages `./wp-plugin/build-zip.sh`, verifies the ZIP integrity, and uploads `masjid-pwa-manager-wp-plugin-zip`.
 - **Releases (`.github/workflows/release.yml`):** Triggered by pushing a version tag (`git tag v11.30.0 && git push origin v11.30.0`) or via **Actions → Run workflow**:
   - Runs the full test suite first, then publishes a GitHub Release with:
     - `masjid-pwa-v<version>.tar.gz` (generic white-label PWA archive)
     - `masjid-app-v<version>.apk` (signed release APK if optional GitHub Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` are set, otherwise `masjid-app-v<version>-debug.apk`)
+    - `masjid-pwa-manager-v<wp_version>.zip` (ready-to-install white-label WordPress plugin)
     - `SHA256SUMS.txt`
 
 ---
