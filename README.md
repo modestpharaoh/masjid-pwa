@@ -49,13 +49,24 @@ A high-performance, white-label **Progressive Web Application (PWA)**, **Capacit
 
 ---
 
+## 📚 Documentation
+
+Full guides live under [`docs/`](docs/README.md):
+
+- **[Onboarding Guide](docs/onboarding-guide.md)** — end-to-end walkthrough from customizing your PWA & building the `.tar.gz`, installing the WordPress plugin, managing Iqamah schedules & announcements, to signing and building the Android / Masjid TV APK.
+- **[PWA Customization Reference](docs/customization.md)** — profile configuration, JSON schemas, assets, and server CSP/CORS headers.
+- **[WordPress Plugin Guide](docs/wordpress-plugin.md)** — local Docker test setup, QA checklist, and live server migration.
+- **[Android Build & Signing Guide](docs/android-build.md)** — OpenJDK 21, Android SDK 36, signing keys, APK vs. AAB, and Android TV.
+
+---
+
 ## 🛠️ Customization (Multi-Profile PWA & Android Builder)
 
 The codebase is 100% **white-label / masjid-agnostic**. All masjid-specific branding, schedules, logos, and Android settings live inside isolated profiles under `pwa-guide-and-tools/profiles/<your-masjid>/` — which are **automatically gitignored** (only `profiles/example/` is tracked as a neutral template).
 
 ### Interactive Builder Portal
 
-![PWA Builder Portal](docs/screenshots/masjid-portal-builder-1.png)
+![PWA & Android Builder Portal (Dark Theme)](docs/screenshots/masjid-portal-builder-dark-1.png)
 
 ```bash
 python3 pwa-guide-and-tools/pwa-builder.py
@@ -91,6 +102,16 @@ Open `http://localhost:9000` in your browser.
 ## 🤖 Building the Android App (Capacitor 8)
 
 All per-masjid Android icons (24 mipmaps), light/dark splashes (26 PNGs), monochrome notification icons (`ic_stat_masjid.png`), Android TV banner (`ic_banner.png`), branding strings, and Gradle `applicationId`/`versionCode` are auto-generated into gitignored `android/app/src/masjidCustom/` and `android/app/masjid-build.properties`, keeping tracked files clean.
+
+### Highlighted Native Android Features
+
+- **🔔 Native Azan Notifications:** Exact-alarm `AlarmManager` scheduling paired with a `mediaPlayback` foreground service (Android 12–17 compliant) for reliable full-length Azan audio playback, an inline **Stop** action button, and automatic **DND / Silent mode** respect.
+- **🚗 Android Auto (`MasjidMediaService`):** Hands-free in-car experience featuring:
+  - **Spoken Prayer & Iqamah Announcements:** On-demand TTS playback of today's prayer times and Iqamah schedule directly from the car display.
+  - **Live Quran Radio:** Continuous streaming of live Quran radio channels with native car media controls.
+  - **MP3Quran Recitations:** Browse and stream surahs from selected reciters powered by MP3Quran.net.
+- **🧩 Home-Screen Prayer Widgets:** Three configurable glassmorphic widgets (**Compact 4×1**, **Current Prayer 2×1**, and **Next Prayer 2×1**) with opacity controls and automatic Friday Jumuah support.
+- **📺 Android TV Ready:** Auto-generated `320×180` Leanback TV banner (`ic_banner.png`) and D-pad navigation for masjid lobby and prayer-hall displays.
 
 ### 1. Prerequisites (Linux / WSL2 Ubuntu)
 
@@ -181,7 +202,7 @@ If your masjid runs a **WordPress** website, the included white-label plugin und
 # -> wp-plugin/dist/masjid-pwa-manager-v<version>.zip
 ```
 
-Upload the generated ZIP via **WP Admin → Plugins → Add New → Upload Plugin** (or download it directly from GitHub Releases). See [wp-plugin/TESTING-AND-INSTALL-GUIDE.md](wp-plugin/TESTING-AND-INSTALL-GUIDE.md) and [wp-plugin/masjid-pwa-manager/README.md](wp-plugin/masjid-pwa-manager/README.md) for full setup and migration instructions.
+Upload the generated ZIP via **WP Admin → Plugins → Add New → Upload Plugin** (or download it directly from GitHub Releases). See [docs/wordpress-plugin.md](docs/wordpress-plugin.md), [docs/onboarding-guide.md](docs/onboarding-guide.md), and [wp-plugin/masjid-pwa-manager/README.md](wp-plugin/masjid-pwa-manager/README.md) for full setup and migration instructions.
 
 ---
 

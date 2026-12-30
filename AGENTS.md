@@ -10,9 +10,9 @@ White-label open-source repository containing the **Masjid PWA** (`masjid-web-ap
 | `android/` | Capacitor 8 Android project (white-label native Java in `android/app/src/main/java/org/masjid/app/`, gitignored overlay in `src/masjidCustom/`) |
 | `capacitor.config.js` | Dynamic Capacitor config (reads `MASJID_PROFILE` or `pwa-guide-and-tools/.active-profile`, defaults to neutral `org.masjid.app`) |
 | `pwa-guide-and-tools/` | Python 3 PWA & Android customizer (`pwa-builder.py`, `android_assets.py`, `android_build.sh`, `generate-android-signing-key.py`, `profiles/example/`) |
-| `wp-plugin/` | White-label WordPress plugin (`masjid-pwa-manager/`), ZIP packager (`build-zip.sh`), and install/testing guide (`TESTING-AND-INSTALL-GUIDE.md`) |
+| `wp-plugin/` | White-label WordPress plugin (`masjid-pwa-manager/`) and ZIP packager (`build-zip.sh`) |
 | `test_android.sh`, `auto_test.sh` | Profile-driven Android emulator & Android Auto DHU test scripts |
-| `docs/` | Screenshots and project documentation |
+| `docs/` | Standardized documentation (`README.md`, `onboarding-guide.md`, `customization.md`, `wordpress-plugin.md`, `android-build.md`) and screenshots |
 
 ## Environment & Key Commands
 
