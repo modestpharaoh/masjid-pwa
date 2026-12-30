@@ -49,13 +49,24 @@ A high-performance, white-label **Progressive Web Application (PWA)**, **Capacit
 
 ---
 
+## 📚 Documentation
+
+Full guides live under [`docs/`](docs/README.md):
+
+- **[Onboarding Guide](docs/onboarding-guide.md)** — end-to-end walkthrough from customizing your PWA & building the `.tar.gz`, installing the WordPress plugin, managing Iqamah schedules & announcements, to signing and building the Android / Masjid TV APK.
+- **[PWA Customization Reference](docs/customization.md)** — profile configuration, JSON schemas, assets, and server CSP/CORS headers.
+- **[WordPress Plugin Guide](docs/wordpress-plugin.md)** — local Docker test setup, QA checklist, and live server migration.
+- **[Android Build & Signing Guide](docs/android-build.md)** — OpenJDK 21, Android SDK 36, signing keys, APK vs. AAB, and Android TV.
+
+---
+
 ## 🛠️ Customization (Multi-Profile PWA & Android Builder)
 
 The codebase is 100% **white-label / masjid-agnostic**. All masjid-specific branding, schedules, logos, and Android settings live inside isolated profiles under `pwa-guide-and-tools/profiles/<your-masjid>/` — which are **automatically gitignored** (only `profiles/example/` is tracked as a neutral template).
 
 ### Interactive Builder Portal
 
-![PWA Builder Portal](docs/screenshots/masjid-portal-builder-1.png)
+![PWA & Android Builder Portal (Dark Theme)](docs/screenshots/masjid-portal-builder-dark-1.png)
 
 ```bash
 python3 pwa-guide-and-tools/pwa-builder.py
@@ -181,7 +192,7 @@ If your masjid runs a **WordPress** website, the included white-label plugin und
 # -> wp-plugin/dist/masjid-pwa-manager-v<version>.zip
 ```
 
-Upload the generated ZIP via **WP Admin → Plugins → Add New → Upload Plugin** (or download it directly from GitHub Releases). See [wp-plugin/TESTING-AND-INSTALL-GUIDE.md](wp-plugin/TESTING-AND-INSTALL-GUIDE.md) and [wp-plugin/masjid-pwa-manager/README.md](wp-plugin/masjid-pwa-manager/README.md) for full setup and migration instructions.
+Upload the generated ZIP via **WP Admin → Plugins → Add New → Upload Plugin** (or download it directly from GitHub Releases). See [docs/wordpress-plugin.md](docs/wordpress-plugin.md), [docs/onboarding-guide.md](docs/onboarding-guide.md), and [wp-plugin/masjid-pwa-manager/README.md](wp-plugin/masjid-pwa-manager/README.md) for full setup and migration instructions.
 
 ---
 
