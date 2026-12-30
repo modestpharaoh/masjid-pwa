@@ -9,6 +9,18 @@ Tracked files remain 100% white-label (`org.masjid.app`).
 
 ---
 
+## Included Native Android Features
+
+- **Native Azan Notifications:** Exact-alarm `AlarmManager` scheduling + `mediaPlayback` foreground service (Android 12–17 compliant) for full Azan playback, inline **Stop** action, and DND/Silent mode respect.
+- **Android Auto (`MasjidMediaService`):**
+  - **Prayer & Iqamah Announcements:** Spoken TTS readout of today's Adhan and Iqamah times from the car display.
+  - **Quran Radio:** Live 24/7 Quran radio streaming with native steering-wheel and car media controls.
+  - **MP3Quran Recitations:** Browse and stream Quran surahs for selected reciters from MP3Quran.net.
+- **Home-Screen Prayer Widgets:** Configurable glassmorphic widgets (Compact 4×1, Current Prayer 2×1, Next Prayer 2×1) with opacity settings and Friday Jumuah support.
+- **Android TV:** Custom `320×180` Leanback banner (`ic_banner.png`) and D-pad navigation for masjid displays.
+
+---
+
 ## 1. Prerequisites (Linux / WSL2 Ubuntu)
 
 ```bash

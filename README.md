@@ -103,6 +103,16 @@ Open `http://localhost:9000` in your browser.
 
 All per-masjid Android icons (24 mipmaps), light/dark splashes (26 PNGs), monochrome notification icons (`ic_stat_masjid.png`), Android TV banner (`ic_banner.png`), branding strings, and Gradle `applicationId`/`versionCode` are auto-generated into gitignored `android/app/src/masjidCustom/` and `android/app/masjid-build.properties`, keeping tracked files clean.
 
+### Highlighted Native Android Features
+
+- **🔔 Native Azan Notifications:** Exact-alarm `AlarmManager` scheduling paired with a `mediaPlayback` foreground service (Android 12–17 compliant) for reliable full-length Azan audio playback, an inline **Stop** action button, and automatic **DND / Silent mode** respect.
+- **🚗 Android Auto (`MasjidMediaService`):** Hands-free in-car experience featuring:
+  - **Spoken Prayer & Iqamah Announcements:** On-demand TTS playback of today's prayer times and Iqamah schedule directly from the car display.
+  - **Live Quran Radio:** Continuous streaming of live Quran radio channels with native car media controls.
+  - **MP3Quran Recitations:** Browse and stream surahs from selected reciters powered by MP3Quran.net.
+- **🧩 Home-Screen Prayer Widgets:** Three configurable glassmorphic widgets (**Compact 4×1**, **Current Prayer 2×1**, and **Next Prayer 2×1**) with opacity controls and automatic Friday Jumuah support.
+- **📺 Android TV Ready:** Auto-generated `320×180` Leanback TV banner (`ic_banner.png`) and D-pad navigation for masjid lobby and prayer-hall displays.
+
 ### 1. Prerequisites (Linux / WSL2 Ubuntu)
 
 ```bash
