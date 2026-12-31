@@ -18,9 +18,9 @@
         (function () { try { return window.parent.APP_CONFIG; } catch (e) { return null; } })();
     var capHostname = (earlyConfig && earlyConfig.masjidCapacitorHostname) ? earlyConfig.masjidCapacitorHostname : 'masjid-app';
 
-    // Robust early platform detection for Android Capacitor (handles race conditions)
+    // Robust early platform detection for Android Capacitor (use indexOf for Chromium 38 safety)
     window.isAndroidApp = (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android') ||
-        (ua.includes('android') && (window.location.hostname === 'localhost' || window.location.hostname === capHostname || ua.includes('wv')));
+        (ua.indexOf('android') !== -1 && (window.location.hostname === 'localhost' || window.location.hostname === capHostname || ua.indexOf('wv') !== -1));
 
     window.isNative = window.isAndroidApp || (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
     if (!window.isNative) {
@@ -36,16 +36,52 @@
     window.isIOS = /iphone|ipad|ipod/.test(ua);
     window.isVibrationSupported = window.isNative || window.isChromium || window.isSafari || window.isIOS;
 
-    window.isTV = ua.includes('masjid-tv') || (
+    window.isTV = ua.indexOf('masjid-tv') !== -1 || (
         (window.Capacitor && window.Capacitor.getPlatform() === 'android') && (
-            ua.includes('tv') ||
-            ua.includes('leanback')
+            ua.indexOf('tv') !== -1 ||
+            ua.indexOf('leanback') !== -1
         )
     );
+
+    // LG WebOS TVs report "Web0S" (digit zero), "LG Browser" (with space), NetCast, WebAppManager, LGE, or webOSSystem/PalmSystem
+    window.isWebOS = /web0s|webos|netcast|lg[\s_-]?browser|webappmanager|\blge\b|dtv_w/.test(ua) ||
+        typeof window.webOSSystem !== 'undefined' ||
+        typeof window.PalmSystem !== 'undefined';
+    window.isSmartTVBrowser = window.isWebOS || /tizen|smart[\s_-]?tv|opera tv|hbbtv|large screen|viera|bravia|hisense|vidaa/.test(ua);
+    if (!window.isWebOS || !window.isSmartTVBrowser) {
+        try {
+            if (window.parent && window.parent !== window) {
+                if (window.parent.isWebOS) window.isWebOS = true;
+                if (window.parent.isSmartTVBrowser) window.isSmartTVBrowser = true;
+            }
+        } catch (e) { /* cross-origin iframe */ }
+    }
 
     if (window.isTV) {
         document.documentElement.classList.add("is-tv");
     }
+
+    if (window.isWebOS) {
+        document.documentElement.classList.add("is-webos");
+    }
+    if (window.isSmartTVBrowser) {
+        document.documentElement.classList.add("is-smart-tv");
+    }
+
+    // Defensive play() helper (handles legacy browsers where play() may not return a Promise)
+    window.safeAudioPlay = function (audioEl, onError) {
+        if (!audioEl || typeof audioEl.play !== 'function') return;
+        try {
+            var p = audioEl.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(function (err) {
+                    if (typeof onError === 'function') onError(err);
+                });
+            }
+        } catch (err) {
+            if (typeof onError === 'function') onError(err);
+        }
+    };
 
     if (window.isNative) {
         document.documentElement.classList.add("is-native");

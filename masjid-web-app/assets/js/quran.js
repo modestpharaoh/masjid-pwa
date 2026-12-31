@@ -8,9 +8,46 @@ document.addEventListener("DOMContentLoaded", function () {
         )
     );
 
-    // Disable dual-audio elements (gapless engine) on Smart TVs due to hardware audio decoder limits
-    const isSmartTV = ua.includes('webos') || ua.includes('tizen') || ua.includes('smarttv') || ua.includes('netcast') || ua.includes('opera tv') || ua.includes('lgbrowser');
+    // Disable dual-audio elements (gapless engine) on Smart TVs due to single hardware audio decoder limits
+    const isWebOS = Boolean(
+        window.isWebOS ||
+        /web0s|webos|netcast|lg[\s_-]?browser|webappmanager|\blge\b|dtv_w/.test(ua) ||
+        typeof window.webOSSystem !== 'undefined' ||
+        typeof window.PalmSystem !== 'undefined'
+    );
+    const isSmartTV = Boolean(
+        window.isSmartTVBrowser || isWebOS ||
+        /tizen|smart[\s_-]?tv|opera tv|hbbtv|large screen|viera|bravia|hisense|vidaa/.test(ua)
+    );
     const useDualAudio = !isSmartTV;
+    const supportsPlaybackRate = !isSmartTV;
+    const WEBOS_NEXT_DELAY_MS = 120;
+    let webosNextVerseTimer = null;
+    let localAudioOpSeq = 0;
+
+    function safeAudioPlay(el, onErr) {
+        if (typeof window.safeAudioPlay === 'function') {
+            window.safeAudioPlay(el, onErr);
+            return;
+        }
+        if (!el || typeof el.play !== 'function') return;
+        try {
+            const p = el.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch((e) => { if (typeof onErr === 'function') onErr(e); });
+            }
+        } catch (e) {
+            if (typeof onErr === 'function') onErr(e);
+        }
+    }
+
+    function clearWebosNextTimer() {
+        localAudioOpSeq++;
+        if (webosNextVerseTimer) {
+            clearTimeout(webosNextVerseTimer);
+            webosNextVerseTimer = null;
+        }
+    }
 
     let lastFocusedBeforeModal = null;
     let lastFocusedSurahCard = null;
@@ -660,17 +697,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ── Gapless Audio Engine ─────────────────────────────
     // Uses two audio elements (A/B) that swap roles. While one plays,
-    // the other pre-loads the next ayah. Both are routed through Web Audio
-    // API GainNodes so we can apply a micro fade-out (~150ms) at the end
-    // of each ayah, preventing the audible pop/click caused by the audio
-    // signal cutting from a non-zero amplitude to silence.
-    const audioElB = document.createElement('audio');
-    audioElB.preload = 'auto';
-    document.body.appendChild(audioElB);
+    // the other pre-loads the next ayah. On Smart TVs (WebOS/Tizen), skip creating
+    // audioElB and WebAudio routing to respect single hardware audio decoder limits.
+    const audioElB = useDualAudio ? document.createElement('audio') : null;
+    if (audioElB) {
+        audioElB.preload = 'auto';
+        document.body.appendChild(audioElB);
+    }
 
     // Ensure crossOrigin is set where possible to allow WebAudio processing
     try {
-        if (audioEl) audioEl.crossOrigin = 'anonymous';
+        if (useDualAudio && audioEl) audioEl.crossOrigin = 'anonymous';
         if (audioElB) audioElB.crossOrigin = 'anonymous';
     } catch (e) { /* ignore */ }
 
@@ -696,12 +733,12 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
     attachAudioDiagnostics(audioEl, 'A');
-    attachAudioDiagnostics(audioElB, 'B');
+    if (audioElB) attachAudioDiagnostics(audioElB, 'B');
 
     let activeAudio = audioEl;   // currently playing
-    let bufferAudio = audioElB;  // pre-loading next
+    let bufferAudio = audioElB;  // pre-loading next (null on Smart TVs)
     let audioCtx = null;
-    let useWebAudio = true; // fallback to plain HTMLAudio if WebAudio routing fails
+    let useWebAudio = useDualAudio; // plain HTMLAudio on Smart TVs avoids extra media decoder overhead
     let sourceNodeA = null;
     let sourceNodeB = null;
     let gainNodeA = null;
@@ -727,13 +764,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const ctx = getAudioCtx();
         if (!ctx) return;
         try {
-            if (!sourceNodeA) {
+            if (!sourceNodeA && audioEl) {
                 sourceNodeA = ctx.createMediaElementSource(audioEl);
                 gainNodeA = ctx.createGain();
                 sourceNodeA.connect(gainNodeA);
                 gainNodeA.connect(ctx.destination);
             }
-            if (!sourceNodeB) {
+            if (!sourceNodeB && audioElB) {
                 sourceNodeB = ctx.createMediaElementSource(audioElB);
                 gainNodeB = ctx.createGain();
                 sourceNodeB.connect(gainNodeB);
@@ -768,6 +805,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function swapAudioElements() {
+        if (!bufferAudio) return;
         const tmp = activeAudio;
         activeAudio = bufferAudio;
         bufferAudio = tmp;
@@ -775,6 +813,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     window.addEventListener('pagehide', () => {
         isQuranPageUnloaded = true;
+        clearWebosNextTimer();
         releaseWakeLock();
         [audioEl, audioElB].forEach(el => {
             if (!el) return;
@@ -957,7 +996,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function preloadNext(currentIndex) {
-        if (!useDualAudio) return;
+        if (!useDualAudio || !bufferAudio) return;
         const nextIdx = getNextPreloadIndex(currentIndex);
         if (nextIdx === -1 || nextIdx === currentIndex || !audioFilesData[nextIdx]) return;
         const url = resolveAudioUrl(audioFilesData[nextIdx]);
@@ -1429,14 +1468,18 @@ document.addEventListener("DOMContentLoaded", function () {
         isBismillahPlaying = true;
         currentPlayingIndex = -1;
 
+        clearWebosNextTimer();
         const audioUrl = resolveAudioUrl(bismillahAudioData);
+        if (!activeAudio.paused && !activeAudio.ended) {
+            activeAudio.pause();
+        }
         activeAudio.src = audioUrl;
-        activeAudio.playbackRate = currentPlaybackSpeed;
+        if (supportsPlaybackRate) activeAudio.playbackRate = currentPlaybackSpeed;
         resetGain(getActiveGain());
-        activeAudio.play().catch(e => console.error("Playback failed:", e));
+        safeAudioPlay(activeAudio, e => console.error("Playback failed:", e));
 
         // Pre-load the first verse into the buffer
-        if (useDualAudio && audioFilesData.length > 0) {
+        if (useDualAudio && bufferAudio && audioFilesData.length > 0) {
             const firstIdx = (isRangeMode && rangeStartIndex !== -1) ? rangeStartIndex : 0;
             if (audioFilesData[firstIdx]) {
                 bufferAudio.src = resolveAudioUrl(audioFilesData[firstIdx]);
@@ -2073,13 +2116,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 5. Audio Logic
     function resetAudio() {
-        audioEl.pause();
-        audioEl.currentTime = 0;
-        audioElB.pause();
-        audioElB.currentTime = 0;
+        clearWebosNextTimer();
+        if (audioEl) {
+            audioEl.pause();
+            audioEl.currentTime = 0;
+        }
+        if (audioElB) {
+            audioElB.pause();
+            audioElB.currentTime = 0;
+        }
         activeAudio = audioEl;
         bufferAudio = audioElB;
-        bufferAudio.removeAttribute('data-preloaded-url');
+        if (bufferAudio) bufferAudio.removeAttribute('data-preloaded-url');
         if (playIcon) playIcon.className = "mdi mdi-play";
         currentPlayingIndex = -1;
         isBismillahPlaying = false;
@@ -2098,9 +2146,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Pause local Tajweed example audio when GlobalRadio starts from the docked bar
     window.handleExternalAudioStart = function () {
+        const hadPendingNext = Boolean(webosNextVerseTimer);
+        clearWebosNextTimer();
         if (activeAudio && !activeAudio.paused) {
             activeAudio.pause();
             if (playIcon) playIcon.className = "mdi mdi-play";
+        } else if (hadPendingNext && playIcon) {
+            playIcon.className = "mdi mdi-play";
         }
     };
 
@@ -2184,22 +2236,26 @@ document.addEventListener("DOMContentLoaded", function () {
         const audioObj = audioFilesData[index];
         const audioUrl = resolveAudioUrl(audioObj);
 
+        clearWebosNextTimer();
         // Check if the buffer audio already has this URL pre-loaded
-        if (useDualAudio && bufferAudio.getAttribute('data-preloaded-url') === audioUrl) {
+        if (useDualAudio && bufferAudio && bufferAudio.getAttribute('data-preloaded-url') === audioUrl) {
             // Swap: the pre-loaded buffer becomes active
             activeAudio.pause();
             swapAudioElements();
         } else {
-            // No pre-load available, load into current active
+            // No pre-load available, load into current active (single clean src switch for Smart TVs)
+            if (!activeAudio.paused && !activeAudio.ended) {
+                activeAudio.pause();
+            }
             activeAudio.src = audioUrl;
         }
 
         resetGain(getActiveGain());
-        activeAudio.playbackRate = currentPlaybackSpeed;
-        activeAudio.play().catch(e => console.error("Playback failed:", e));
+        if (supportsPlaybackRate) activeAudio.playbackRate = currentPlaybackSpeed;
+        safeAudioPlay(activeAudio, e => console.error("Playback failed:", e));
 
         // Pre-load the next verse into the now-free buffer element
-        if (useDualAudio) {
+        if (useDualAudio && bufferAudio) {
             bufferAudio.removeAttribute('data-preloaded-url');
             preloadNext(index);
         }
@@ -2562,11 +2618,25 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // ── Gapless "ended" handler ─────────────────────────
-    // We install it on BOTH audio elements so it fires regardless of which one is active.
+    // We install it on active audio element(s) so it fires regardless of which one is active.
     function onAudioEnded() {
         // Ignore events from the non-active element
         if (this !== activeAudio) return;
 
+        if (!useDualAudio) {
+            clearWebosNextTimer();
+            const expectedSeq = localAudioOpSeq;
+            webosNextVerseTimer = setTimeout(() => {
+                webosNextVerseTimer = null;
+                if (isQuranPageUnloaded || localAudioOpSeq !== expectedSeq) return;
+                handleLocalAudioEnded();
+            }, WEBOS_NEXT_DELAY_MS);
+            return;
+        }
+        handleLocalAudioEnded();
+    }
+
+    function handleLocalAudioEnded() {
         if (isTajweedExamplePlaying) {
             isTajweedExamplePlaying = false;
             if (playIcon) playIcon.className = "mdi mdi-play";
@@ -2639,8 +2709,8 @@ document.addEventListener("DOMContentLoaded", function () {
             currentPlayingIndex = -1;
         }
     }
-    audioEl.addEventListener("ended", onAudioEnded);
-    audioElB.addEventListener("ended", onAudioEnded);
+    if (audioEl) audioEl.addEventListener("ended", onAudioEnded);
+    if (audioElB) audioElB.addEventListener("ended", onAudioEnded);
 
     // ── Micro fade-out near end of each ayah ──────────
     // Monitors the active audio element and applies a 150ms gain ramp to zero
@@ -2659,8 +2729,8 @@ document.addEventListener("DOMContentLoaded", function () {
             g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + remaining);
         }
     }
-    audioEl.addEventListener("timeupdate", onAudioTimeUpdate);
-    audioElB.addEventListener("timeupdate", onAudioTimeUpdate);
+    if (audioEl) audioEl.addEventListener("timeupdate", onAudioTimeUpdate);
+    if (audioElB) audioElB.addEventListener("timeupdate", onAudioTimeUpdate);
 
     function stopRangeMode() {
         isRangeMode = false;
@@ -2681,7 +2751,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const speedValSpan = document.getElementById("speed-val");
     const speeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
-    if (speedToggle && speedMenu) {
+    if (!supportsPlaybackRate) {
+        currentPlaybackSpeed = 1;
+        if (speedToggle) speedToggle.style.display = "none";
+        if (speedMenu) speedMenu.style.display = "none";
+        const rangeSpeedRow = document.getElementById("range-speed-row");
+        if (rangeSpeedRow) rangeSpeedRow.style.display = "none";
+    }
+
+    if (supportsPlaybackRate && speedToggle && speedMenu) {
         // Create menu items
         speeds.forEach(speed => {
             const item = document.createElement("div");
@@ -2690,8 +2768,8 @@ document.addEventListener("DOMContentLoaded", function () {
             item.addEventListener("click", (e) => {
                 e.stopPropagation();
                 currentPlaybackSpeed = speed;
-                activeAudio.playbackRate = speed;
-                bufferAudio.playbackRate = speed;
+                if (activeAudio) activeAudio.playbackRate = speed;
+                if (bufferAudio) bufferAudio.playbackRate = speed;
                 if (speedValSpan) speedValSpan.textContent = speed + "x";
 
                 // Update active state in UI
@@ -2707,7 +2785,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // Close menu when clicking outside
         document.addEventListener("click", () => {
             speedMenu.classList.remove("active");
-            repeatMenu.classList.remove("active");
+            if (repeatMenu) repeatMenu.classList.remove("active");
             const recM = document.getElementById("reciter-menu");
             if (recM) recM.classList.remove("active");
         });
@@ -2906,6 +2984,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (playPauseBtn) {
         playPauseBtn.addEventListener("click", () => {
+            if (webosNextVerseTimer) {
+                clearWebosNextTimer();
+                if (playIcon) playIcon.className = "mdi mdi-play";
+                return;
+            }
             if (activeAudio.paused) {
                 pauseParentGlobalRadio();
                 if (currentPlayingIndex === -1 && !isBismillahPlaying) {
@@ -2916,10 +2999,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 } else {
                     resetGain(getActiveGain());
-                    activeAudio.play();
+                    safeAudioPlay(activeAudio, e => console.error("Playback failed:", e));
                     if (playIcon) playIcon.className = "mdi mdi-pause";
                 }
             } else {
+                clearWebosNextTimer();
                 activeAudio.pause();
                 if (playIcon) playIcon.className = "mdi mdi-play";
             }
@@ -2929,7 +3013,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (prevBtn) {
         prevBtn.addEventListener("click", () => {
             if (currentPlayingIndex > 0) {
-                bufferAudio.removeAttribute('data-preloaded-url'); // invalidate pre-load on manual nav
+                if (bufferAudio) bufferAudio.removeAttribute('data-preloaded-url'); // invalidate pre-load on manual nav
                 playVerse(currentPlayingIndex - 1);
             }
         });
@@ -4303,10 +4387,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 const audioObj = data.audio_files[0];
                 const audioUrl = resolveAudioUrl(audioObj);
 
+                clearWebosNextTimer();
                 activeAudio.src = audioUrl;
-                activeAudio.playbackRate = currentPlaybackSpeed;
+                if (supportsPlaybackRate) activeAudio.playbackRate = currentPlaybackSpeed;
                 resetGain(getActiveGain());
-                activeAudio.play().catch(e => console.error("Playback failed:", e));
+                safeAudioPlay(activeAudio, e => console.error("Playback failed:", e));
 
                 if (playIcon) playIcon.className = "mdi mdi-pause";
 

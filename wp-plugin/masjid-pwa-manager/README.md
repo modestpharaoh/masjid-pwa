@@ -18,4 +18,4 @@ White-label WordPress plugin for hosting and managing the **Masjid PWA** on any 
 # Output: wp-plugin/dist/masjid-pwa-manager-v1.0.3.zip
 ```
 
-See [docs/wordpress-plugin.md](../../docs/wordpress-plugin.md) for full installation, testing, and production migration steps, and [docs/onboarding-guide.md](../../docs/onboarding-guide.md) for the end-to-end WordPress + PWA + Android onboarding walkthrough.
+See [../TESTING-AND-INSTALL-GUIDE.md](../TESTING-AND-INSTALL-GUIDE.md) for full installation, testing, and production migration steps.

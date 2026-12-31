@@ -15,6 +15,13 @@
 
     var LANG_KEY = 'masjid_tt_lang';
     var TAB_SESSION_KEY = 'masjid_radio_active_tab';
+    var _ua = (navigator.userAgent || '').toLowerCase();
+    var IS_WEBOS = Boolean(
+        window.isWebOS || window.isSmartTVBrowser ||
+        /web0s|webos|netcast|lg[\s_-]?browser|webappmanager|\blge\b|dtv_w|tizen|smart[\s_-]?tv|opera tv|hbbtv|large screen/i.test(_ua) ||
+        typeof window.webOSSystem !== 'undefined' ||
+        typeof window.PalmSystem !== 'undefined'
+    );
 
     var I18N = {
         en: {
@@ -888,7 +895,11 @@
         var isSurahActive = Boolean(gs && gs.mode === 'surah');
 
         var speedSel = document.getElementById('mp3-speed-select');
-        if (speedSel) speedSel.value = String(speed);
+        if (speedSel) speedSel.value = IS_WEBOS ? '1' : String(speed);
+        if (IS_WEBOS) {
+            var speedGrp = document.getElementById('mp3-speed-group');
+            if (speedGrp) speedGrp.style.display = 'none';
+        }
 
         var repSel = document.getElementById('mp3-repeat-select');
         if (repSel) {
@@ -1248,8 +1259,12 @@
         }
 
         // Speed / Repeat / Auto-Advance / Sleep controls
+        var speedGrp = document.getElementById('mp3-speed-group');
+        if (IS_WEBOS && speedGrp) {
+            speedGrp.style.display = 'none';
+        }
         var speedSel = document.getElementById('mp3-speed-select');
-        if (speedSel) {
+        if (speedSel && !IS_WEBOS) {
             speedSel.addEventListener('change', function () {
                 var gr = getGlobalRadio();
                 if (gr && typeof gr.setPlaybackRate === 'function') {

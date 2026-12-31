@@ -21,7 +21,43 @@
     var AUTONEXT_KEY = 'masjid_radio_autonext';
     var RESUME_KEY = 'masjid_mp3quran_resume';
 
+    var _ua = (navigator.userAgent || '').toLowerCase();
+    var IS_WEBOS = Boolean(
+        window.isWebOS ||
+        /web0s|webos|netcast|lg[\s_-]?browser|webappmanager|\blge\b|dtv_w/.test(_ua) ||
+        typeof window.webOSSystem !== 'undefined' ||
+        typeof window.PalmSystem !== 'undefined'
+    );
+    var IS_SMART_TV = Boolean(
+        window.isSmartTVBrowser || IS_WEBOS ||
+        /tizen|smart[\s_-]?tv|opera tv|hbbtv|large screen|viera|bravia|hisense|vidaa/.test(_ua)
+    );
+    // Smart TV browsers (LG WebOS, Tizen, NetCast) expose a single hardware audio decoder;
+    // preloading a second <audio> element stalls/blocks playback after the first Ayah.
+    var USE_DUAL_AUDIO = !IS_SMART_TV;
+    // Smart TV browser media pipelines (LG WebOS, etc.) ignore or break non-1x playbackRate.
+    var SUPPORTS_PLAYBACK_RATE = !IS_SMART_TV;
+    var WEBOS_NEXT_DELAY_MS = 120;
+
     var SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+    function safeAudioPlay(audioEl, onError) {
+        if (typeof window.safeAudioPlay === 'function') {
+            window.safeAudioPlay(audioEl, onError);
+            return;
+        }
+        if (!audioEl || typeof audioEl.play !== 'function') return;
+        try {
+            var p = audioEl.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(function (err) {
+                    if (typeof onError === 'function') onError(err);
+                });
+            }
+        } catch (err) {
+            if (typeof onError === 'function') onError(err);
+        }
+    }
 
     var I18N = {
         en: {
@@ -161,6 +197,7 @@
     }
 
     function loadSavedSpeed() {
+        if (!SUPPORTS_PLAYBACK_RATE) return 1;
         try {
             var v = parseFloat(localStorage.getItem(SPEED_KEY) || '1');
             if (isFinite(v) && v >= 0.5 && v <= 2.0) return v;
@@ -364,6 +401,7 @@
         pendingOpenRange: false,
 
         // Controls
+        supportsPlaybackRate: SUPPORTS_PLAYBACK_RATE,
         playbackRate: loadSavedSpeed(),
         repeatTarget: loadSavedRepeat(),   // 1 = off, 0 = loop, 2..99 = count
         repeatCurrent: 1,
@@ -379,6 +417,7 @@
         _lastResumeSaveMs: 0,
         _resizeObs: null,
         _opSeq: 0,
+        _webosNextTimer: null,
 
         t: function () {
             return I18N[this.lang] || I18N.en;
@@ -386,13 +425,26 @@
 
         init: function () {
             this.audio = document.getElementById('global-radio-player');
-            this.bufferAudio = document.getElementById('global-radio-buffer');
+            var rawBufferEl = document.getElementById('global-radio-buffer');
+            if (USE_DUAL_AUDIO) {
+                this.bufferAudio = rawBufferEl;
+            } else {
+                this.bufferAudio = null;
+                if (rawBufferEl && rawBufferEl.parentNode) {
+                    rawBufferEl.parentNode.removeChild(rawBufferEl);
+                }
+            }
             this.playerBar = document.getElementById('global-player-bar');
             this.drawer = document.getElementById('gp-drawer');
             this.drawerBackdrop = document.getElementById('gp-drawer-backdrop');
             this.miniPill = document.getElementById('gp-mini-pill');
 
             if (!this.audio || !this.playerBar) return;
+
+            if (!SUPPORTS_PLAYBACK_RATE) {
+                var speedSec = document.getElementById('gp-speed-section');
+                if (speedSec) speedSec.style.display = 'none';
+            }
 
             this.setupListeners();
             this.applyLanguageUI();
@@ -592,6 +644,7 @@
             // Save exact position before unload
             window.addEventListener('pagehide', function () {
                 self.saveResume(true);
+                self.clearPendingPlaybackOps();
                 if (self._sleepInterval) {
                     clearInterval(self._sleepInterval);
                     self._sleepInterval = null;
@@ -671,13 +724,20 @@
         },
 
         applyAudioRate: function () {
-            if (!this.audio) return;
+            if (!this.audio || !SUPPORTS_PLAYBACK_RATE) return;
             var rate = (this.mode === 'surah' || this.mode === 'quran_verse') ? this.playbackRate : 1;
             try {
                 if (this.audio.playbackRate !== rate) {
                     this.audio.playbackRate = rate;
                 }
             } catch (e) { /* ignore */ }
+        },
+
+        clearPendingPlaybackOps: function () {
+            if (this._webosNextTimer) {
+                clearTimeout(this._webosNextTimer);
+                this._webosNextTimer = null;
+            }
         },
 
         // ── Mode 1: Live Radio Playback (backward-compatible) ──
@@ -698,7 +758,7 @@
 
             this._opSeq++;
             this.saveResume(true);
-            this.resetAudioElement();
+            this.resetAudioElement(!USE_DUAL_AUDIO);
 
             var rawLogo = String(station.logo || '').trim();
             var safeLogo = isSafeAssetOrHttpUrl(rawLogo) ? rawLogo : 'assets/icons/favicon.png';
@@ -732,9 +792,13 @@
             this.updateStatusUI();
 
             var self = this;
-            this.audio.playbackRate = 1;
+            var reqSeq = this._opSeq;
+            if (SUPPORTS_PLAYBACK_RATE) {
+                try { this.audio.playbackRate = 1; } catch (e) { /* ignore */ }
+            }
             this.audio.src = streamUrl;
-            this.audio.play().catch(function (err) {
+            safeAudioPlay(this.audio, function (err) {
+                if (self._opSeq !== reqSeq || self.mode === 'idle') return;
                 console.error('Radio playback failed:', err);
                 self.status = 'error';
                 self.updateStatusUI();
@@ -767,7 +831,7 @@
             }
 
             this._opSeq++;
-            this.resetAudioElement();
+            this.resetAudioElement(!USE_DUAL_AUDIO);
 
             this.mode = 'surah';
             this.currentStationIndex = -1;
@@ -805,9 +869,11 @@
             this.updateStatusUI();
 
             var self = this;
+            var reqSeq = this._opSeq;
             this.audio.src = mp3Url;
             this.applyAudioRate();
-            this.audio.play().catch(function (err) {
+            safeAudioPlay(this.audio, function (err) {
+                if (self._opSeq !== reqSeq || self.mode === 'idle') return;
                 console.error('Surah playback failed:', err);
                 self.status = 'error';
                 self.updateStatusUI();
@@ -818,9 +884,31 @@
             this.notifyIframe('state');
         },
 
-        handleSurahEnded: function () {
+        replayCurrentSurah: function () {
             var self = this;
+            var expectedSeq = this._opSeq;
+            var doReplay = function () {
+                if (self._opSeq !== expectedSeq || self.mode !== 'surah' || !self.audio) return;
+                try { self.audio.currentTime = 0; } catch (e) { /* ignore */ }
+                self.applyAudioRate();
+                safeAudioPlay(self.audio, function () {
+                    if (self._opSeq !== expectedSeq || self.mode !== 'surah') return;
+                    self.status = 'error';
+                    self.updateStatusUI();
+                });
+            };
+            if (!USE_DUAL_AUDIO) {
+                this.clearPendingPlaybackOps();
+                this._webosNextTimer = setTimeout(function () {
+                    self._webosNextTimer = null;
+                    doReplay();
+                }, WEBOS_NEXT_DELAY_MS);
+            } else {
+                doReplay();
+            }
+        },
 
+        handleSurahEnded: function () {
             // Sleep timer: stop cleanly at end of current surah
             if (this.sleepMode === 'end_of_surah') {
                 this.setSleepTimer('off', 0);
@@ -834,14 +922,9 @@
             // Infinite repeat
             if (this.repeatTarget === 0) {
                 this.repeatCurrent++;
-                this.audio.currentTime = 0;
-                this.applyAudioRate();
                 this.renderTrackInfo();
                 this.renderControlsState();
-                this.audio.play().catch(function () {
-                    self.status = 'error';
-                    self.updateStatusUI();
-                });
+                this.replayCurrentSurah();
                 this.notifyIframe('state');
                 return;
             }
@@ -849,14 +932,9 @@
             // Finite repeat count (2..99)
             if (this.repeatCurrent < this.repeatTarget) {
                 this.repeatCurrent++;
-                this.audio.currentTime = 0;
-                this.applyAudioRate();
                 this.renderTrackInfo();
                 this.renderControlsState();
-                this.audio.play().catch(function () {
-                    self.status = 'error';
-                    self.updateStatusUI();
-                });
+                this.replayCurrentSurah();
                 this.notifyIframe('state');
                 return;
             }
@@ -940,7 +1018,7 @@
 
             this._opSeq++;
             this.saveResume(true);
-            this.resetAudioElement();
+            this.resetAudioElement(!USE_DUAL_AUDIO);
 
             this.mode = 'quran_verse';
             this.currentStationIndex = -1;
@@ -963,8 +1041,10 @@
             this.qBismillahUrl = rawBismUrl ? (isSafeAudioUrl(rawBismUrl) ? rawBismUrl : resolveSafeQuranAudioUrl(rawBismUrl)) : '';
             this.qIsBismillah = Boolean(opts.playBismillahFirst && this.qBismillahUrl);
 
-            if (typeof opts.playbackRate === 'number' && isFinite(opts.playbackRate)) {
+            if (SUPPORTS_PLAYBACK_RATE && typeof opts.playbackRate === 'number' && isFinite(opts.playbackRate)) {
                 this.playbackRate = opts.playbackRate;
+            } else if (!SUPPORTS_PLAYBACK_RATE) {
+                this.playbackRate = 1;
             }
             if (typeof opts.ayahRepeatTarget === 'number' && !isNaN(opts.ayahRepeatTarget)) {
                 this.repeatTarget = opts.ayahRepeatTarget;
@@ -1024,7 +1104,9 @@
             var vol = this.audio.volume;
             var wasMuted = Boolean(this.audio.muted);
 
-            if (allowSwap && this.bufferAudio && this.bufferAudio.getAttribute('data-preloaded-url') === url) {
+            this.clearPendingPlaybackOps();
+
+            if (USE_DUAL_AUDIO && allowSwap && this.bufferAudio && this.bufferAudio.getAttribute('data-preloaded-url') === url) {
                 var oldActive = this.audio;
                 this.audio = this.bufferAudio;
                 this.bufferAudio = oldActive;
@@ -1034,10 +1116,17 @@
                 // Release decoded audio buffer on the retired element immediately
                 this.clearBufferAudio();
             } else {
-                this.audio.pause();
+                // Single-decoder Smart TVs (LG WebOS / Tizen): avoid calling removeAttribute('src') + load()
+                // synchronously right before assigning the next src — on webOS GStreamer, async teardown from
+                // the empty load() can fire mid-playback and stop the newly started Ayah after < 1 second.
+                if (!this.audio.paused && !this.audio.ended) {
+                    this.audio.pause();
+                }
                 this.audio.removeAttribute('data-preloaded-url');
                 this.audio.src = url;
-                this.clearBufferAudio();
+                if (USE_DUAL_AUDIO) {
+                    this.clearBufferAudio();
+                }
             }
 
             this.status = 'loading';
@@ -1048,7 +1137,7 @@
             this.updateStatusUI();
 
             var reqSeq = this._opSeq;
-            this.audio.play().catch(function (err) {
+            safeAudioPlay(this.audio, function (err) {
                 if (self._opSeq !== reqSeq || self.mode === 'idle') return;
                 console.error('Quran verse playback failed:', err);
                 self.status = 'error';
@@ -1060,7 +1149,9 @@
         },
 
         preloadNextQuranVerse: function (currentIndex) {
-            if (!this.bufferAudio || !this.qAudioFiles || this.qAudioFiles.length === 0) return;
+            // Smart TVs (LG WebOS / Tizen): never preload a 2nd <audio> or issue concurrent media fetches
+            if (!USE_DUAL_AUDIO || !this.bufferAudio) return;
+            if (!this.qAudioFiles || this.qAudioFiles.length === 0) return;
             var nextIdx = currentIndex + 1;
             if (this.qRange.active) {
                 if (currentIndex < this.qRange.endIndex) {
@@ -1072,9 +1163,12 @@
                     return;
                 }
             }
+
             if (nextIdx >= 0 && nextIdx < this.qAudioFiles.length) {
                 var nextUrl = this.qAudioFiles[nextIdx] && this.qAudioFiles[nextIdx].url;
-                if (nextUrl && isSafeAudioUrl(nextUrl) && this.bufferAudio.getAttribute('data-preloaded-url') !== nextUrl) {
+                if (!nextUrl || !isSafeAudioUrl(nextUrl)) return;
+
+                if (this.bufferAudio.getAttribute('data-preloaded-url') !== nextUrl) {
                     this.bufferAudio.setAttribute('data-preloaded-url', nextUrl);
                     this.bufferAudio.src = nextUrl;
                     this.bufferAudio.preload = 'auto';
@@ -1099,6 +1193,25 @@
         },
 
         handleQuranVerseEnded: function () {
+            if (this.mode !== 'quran_verse') return;
+            if (!USE_DUAL_AUDIO) {
+                // Give WebOS / Smart TV hardware decoder a brief tick to finish tearing down the ended stream
+                var self = this;
+                var expectedSeq = this._opSeq;
+                if (this._webosNextTimer) {
+                    clearTimeout(this._webosNextTimer);
+                }
+                this._webosNextTimer = setTimeout(function () {
+                    self._webosNextTimer = null;
+                    if (self._opSeq !== expectedSeq || self.mode !== 'quran_verse') return;
+                    self._advanceAfterQuranVerseEnded();
+                }, WEBOS_NEXT_DELAY_MS);
+                return;
+            }
+            this._advanceAfterQuranVerseEnded();
+        },
+
+        _advanceAfterQuranVerseEnded: function () {
             if (this.mode !== 'quran_verse') return;
 
             if (this.qIsBismillah) {
@@ -1461,10 +1574,12 @@
         },
 
         setPlaybackRate: function (rate) {
-            var r = parseFloat(rate);
+            var r = SUPPORTS_PLAYBACK_RATE ? parseFloat(rate) : 1;
             if (!isFinite(r) || r < 0.5 || r > 2.0) r = 1;
             this.playbackRate = r;
-            try { localStorage.setItem(SPEED_KEY, String(r)); } catch (e) { /* ignore */ }
+            if (SUPPORTS_PLAYBACK_RATE) {
+                try { localStorage.setItem(SPEED_KEY, String(r)); } catch (e) { /* ignore */ }
+            }
             this.applyAudioRate();
             this.updateMediaSessionPosition();
             this.renderTrackInfo();
@@ -1510,6 +1625,7 @@
                         self._sleepInterval = null;
                         self.sleepMode = 'off';
                         self.sleepEndTimeMs = 0;
+                        self.clearPendingPlaybackOps();
                         if (self.audio && !self.audio.paused) {
                             self.audio.pause();
                         }
@@ -1551,6 +1667,14 @@
             if (this.mode === 'idle' || !this.audio) return;
 
             var self = this;
+            if (this._webosNextTimer) {
+                this.clearPendingPlaybackOps();
+                this.status = 'paused';
+                this.saveResume(true);
+                this.updateStatusUI();
+                this.notifyIframe('pause');
+                return;
+            }
             if (this.audio.paused) {
                 if (this.status === 'error' && this.audio.getAttribute('src')) {
                     this.audio.load();
@@ -1558,19 +1682,30 @@
                 this.applyAudioRate();
                 this.status = 'loading';
                 this.updateStatusUI();
-                this.audio.play().catch(function (err) {
+                var reqSeq = this._opSeq;
+                safeAudioPlay(this.audio, function (err) {
+                    if (self._opSeq !== reqSeq || self.mode === 'idle') return;
                     console.error('Resume failed:', err);
                     self.status = 'error';
                     self.updateStatusUI();
                 });
             } else {
+                this.clearPendingPlaybackOps();
                 this.audio.pause();
             }
         },
 
         pauseForExternalAudio: function () {
-            if (this.mode !== 'idle' && this.audio && !this.audio.paused) {
+            var hadPendingNext = Boolean(this._webosNextTimer);
+            this.clearPendingPlaybackOps();
+            if (this.mode === 'idle') return;
+            if (this.audio && !this.audio.paused) {
                 this.audio.pause();
+            } else if (hadPendingNext && this.status === 'playing') {
+                this.status = 'paused';
+                this.saveResume(true);
+                this.updateStatusUI();
+                this.notifyIframe('pause');
             }
         },
 
@@ -1603,13 +1738,18 @@
             }
         },
 
-        resetAudioElement: function () {
+        resetAudioElement: function (willImmediatelyReload) {
+            this.clearPendingPlaybackOps();
             if (this.audio) {
-                this.audio.pause();
-                this.audio.removeAttribute('src');
+                if (!this.audio.paused && !this.audio.ended) {
+                    this.audio.pause();
+                }
                 this.audio.removeAttribute('data-preloaded-url');
-                this.audio.preload = 'none';
-                try { this.audio.load(); } catch (e) { /* ignore */ }
+                if (!willImmediatelyReload) {
+                    this.audio.removeAttribute('src');
+                    this.audio.preload = 'none';
+                    try { this.audio.load(); } catch (e) { /* ignore */ }
+                }
             }
             this.clearBufferAudio();
         },
@@ -1887,7 +2027,7 @@
                 if (this.mode === 'radio') {
                     parts.push(this.t().live);
                 } else if (this.mode === 'surah' || this.mode === 'quran_verse') {
-                    if (this.playbackRate !== 1) {
+                    if (SUPPORTS_PLAYBACK_RATE && this.playbackRate !== 1) {
                         parts.push(this.playbackRate + '×');
                     }
                     if (this.repeatTarget === 0) {
@@ -2042,6 +2182,11 @@
             var trackOnlyEls = document.querySelectorAll('.gp-track-only');
             for (var tk = 0; tk < trackOnlyEls.length; tk++) {
                 trackOnlyEls[tk].style.display = isTrack ? '' : 'none';
+            }
+
+            var speedSec = document.getElementById('gp-speed-section');
+            if (speedSec && !SUPPORTS_PLAYBACK_RATE) {
+                speedSec.style.display = 'none';
             }
 
             var stopRangeBtn = document.getElementById('gp-stop-range-btn');
@@ -2203,7 +2348,8 @@
                 surahNameAr: this.surahNameAr,
                 currentTime: cur,
                 duration: dur,
-                playbackRate: this.playbackRate,
+                supportsPlaybackRate: SUPPORTS_PLAYBACK_RATE,
+                playbackRate: SUPPORTS_PLAYBACK_RATE ? this.playbackRate : 1,
                 repeatTarget: this.repeatTarget,
                 repeatCurrent: this.repeatCurrent,
                 autoAdvance: this.autoAdvance,

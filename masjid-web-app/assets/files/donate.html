@@ -405,8 +405,9 @@
                 }
             }
 
-            // Update Bank Detail Values
-            const bankSection = document.querySelector('.donate-card:has(.mdi-bank)');
+            // Update Bank Detail Values (avoid CSS :has() for legacy Chromium/WebOS compatibility)
+            const bankIcon = document.querySelector('.donate-card .mdi-bank');
+            const bankSection = bankIcon ? bankIcon.closest('.donate-card') : null;
             const coreBankFields = [config.masjidBankName, config.masjidBankAccountName, config.masjidBankIban, config.masjidBankBic];
             const hasCoreBank = coreBankFields.every(f => f && f.trim());
 

@@ -1107,3 +1107,9 @@ body {
         padding: 7px 8px;
     }
 }
+
+/* Hide controls unsupported by LG WebOS / Smart TV browsers (e.g. playbackRate) */
+.is-webos .webos-hide,
+.is-smart-tv .webos-hide {
+    display: none !important;
+}
