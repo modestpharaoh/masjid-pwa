@@ -486,6 +486,7 @@
 
     function updateStaticLabels() {
         var dict = t();
+        document.documentElement.setAttribute('data-lang', state.lang);
         var sheet = document.getElementById('pt-sheet');
         if (sheet) sheet.setAttribute('dir', dict.dir);
 

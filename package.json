@@ -1,6 +1,6 @@
 {
   "name": "masjid-pwa",
-  "version": "11.30.0",
+  "version": "11.34.0",
   "private": true,
   "description": "White-label Masjid Progressive Web App (PWA) & Capacitor Android App",
   "scripts": {

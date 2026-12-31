@@ -55,7 +55,7 @@ python3 pwa-guide-and-tools/generate-android-signing-key.py --profile my-masjid
 ./pwa-guide-and-tools/android_build.sh --neutral
 ```
 
-> **Tip for new Android developers:** Final builds are written to `<repo-root>/android-build/`. Use `.apk` for direct device/TV installation and `.aab` (`--bundle`) for Google Play Store uploads. See the [Onboarding Guide](../docs/onboarding-guide.md), [PWA Customization Reference](../docs/customization.md), and [Android Build & Signing Guide](../docs/android-build.md) for full setup instructions.
+> **Tip for new Android developers:** Final builds are written to `<repo-root>/android-build/`. Use `.apk` for direct device/TV installation and `.aab` (`--bundle`) for Google Play Store uploads. See the root [README.md](../README.md) for OpenJDK 21 and Android SDK installation steps.
 
 ---
 

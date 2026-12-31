@@ -149,28 +149,27 @@ function isNonPwaPath(urlString) {
             path.startsWith('/wp-content/') ||
             path.startsWith('/masjid-content/') ||
             path.startsWith('/wp-json/');
-    } catch {
+    } catch (e) {
         return false;
     }
 }
 
-// Function to update cache with optional timestamp
-async function updateCache(cacheName, request, networkResponse, addTimestamp = false) {
+// Function to update cache with optional timestamp (Promise chain for Chromium < 55 / WebOS 3.5-4.5)
+function updateCache(cacheName, request, networkResponse, addTimestamp) {
     const responseToCache = networkResponse.clone();
-    const cache = await caches.open(cacheName);
-    // Add timestamp for static cache if specified
-    if (addTimestamp) {
-        const headers = new Headers(responseToCache.headers);
-        headers.set('x-cache-timestamp', Date.now().toString());
-        const responseWithTimestamp = new Response(responseToCache.body, {
-            status: responseToCache.status,
-            statusText: responseToCache.statusText,
-            headers: headers
-        });
-        await cache.put(request, responseWithTimestamp);
-    } else {
-        await cache.put(request, responseToCache);
-    }
+    return caches.open(cacheName).then(cache => {
+        if (addTimestamp) {
+            const headers = new Headers(responseToCache.headers);
+            headers.set('x-cache-timestamp', Date.now().toString());
+            const responseWithTimestamp = new Response(responseToCache.body, {
+                status: responseToCache.status,
+                statusText: responseToCache.statusText,
+                headers: headers
+            });
+            return cache.put(request, responseWithTimestamp);
+        }
+        return cache.put(request, responseToCache);
+    });
 }
 
 // Install event: cache static assets
@@ -178,36 +177,36 @@ self.addEventListener('install', event => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(STATIC_CACHE_NAME)
-            .then(async cache => {
+            .then(cache => {
                 console.log('Opened static cache: ' + STATIC_CACHE_NAME);
 
-                // Use Promise.allSettled to ensure that one failing asset doesn't stop the whole installation
-                const results = await Promise.allSettled(
-                    staticUrlsToCache.map(async url => {
-                        try {
-                            const response = await fetch(new Request(url, { cache: 'reload' }));
-                            if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-
-                            const headers = new Headers(response.headers);
-                            headers.set('x-cache-timestamp', Date.now().toString());
-                            const responseWithTimestamp = new Response(response.body, {
-                                status: response.status,
-                                statusText: response.statusText,
-                                headers: headers
-                            });
-                            return cache.put(url, responseWithTimestamp);
-                        } catch (error) {
-                            console.warn('Failed to cache during install:', url, error);
-                            // We don't throw here, so the service worker continues installing
-                            return Promise.reject(error);
-                        }
-                    })
-                );
-
-                const failed = results.filter(r => r.status === 'rejected');
-                if (failed.length > 0) {
-                    console.warn(`${failed.length} assets failed to cache during installation. They will be fetched on demand.`);
-                }
+                // Use Promise.all wrapper instead of Promise.allSettled (Chromium < 76 / LG WebOS)
+                // so one failing asset does not abort service worker installation
+                return Promise.all(
+                    staticUrlsToCache.map(url =>
+                        fetch(new Request(url, { cache: 'reload' }))
+                            .then(response => {
+                                if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
+                                const headers = new Headers(response.headers);
+                                headers.set('x-cache-timestamp', Date.now().toString());
+                                const responseWithTimestamp = new Response(response.body, {
+                                    status: response.status,
+                                    statusText: response.statusText,
+                                    headers: headers
+                                });
+                                return cache.put(url, responseWithTimestamp).then(() => ({ status: 'fulfilled' }));
+                            })
+                            .catch(error => {
+                                console.warn('Failed to cache during install:', url, error);
+                                return { status: 'rejected', reason: error };
+                            })
+                    )
+                ).then(results => {
+                    const failed = results.filter(r => r.status === 'rejected');
+                    if (failed.length > 0) {
+                        console.warn(`${failed.length} assets failed to cache during installation. They will be fetched on demand.`);
+                    }
+                });
             })
     );
 });
@@ -276,79 +275,72 @@ self.addEventListener('fetch', event => {
     // Dynamic API requests are now handled by standard caching strategies below
     // or specific logic in frontend scripts (e.g. prayers-tables.js using localStorage)
 
-    // Cache-first with conditional refresh for static assets
+    // Cache-first with conditional refresh for static assets (Promise chain for Chromium < 55 / WebOS)
     event.respondWith(
-        (async () => {
-            // Special handling: for Quran verse API requests with translations selected,
-            // try the exact URL first, then fall back to text-only cached version offline.
+        caches.match(event.request).then(cached => {
             const isVerseRequest = requestUrl.includes('api.quran.com') && requestUrl.includes('/verses/by_chapter/');
             const hasTranslations = requestUrl.includes('&translations=');
             const isRecitationChapterRequest = requestUrl.includes('api.quran.com') && /\/recitations\/\d+\/by_chapter\/\d+/.test(requestUrl);
 
-            // Try exact cache match first
-            const cached = await caches.match(event.request);
             if (cached) {
                 const cachedTime = cached.headers.get('x-cache-timestamp');
-                if (!cachedTime || (Date.now() - parseInt(cachedTime) < ONE_DAY_IN_MS)) {
+                if (!cachedTime || (Date.now() - parseInt(cachedTime, 10) < ONE_DAY_IN_MS)) {
                     return cached;
                 }
             }
 
-            // Try network
-            try {
-                const networkResponse = await fetch(event.request);
+            return fetch(event.request).then(networkResponse => {
                 const isQuranDomain = requestUrl.includes('quran.com');
                 if (networkResponse && (networkResponse.status === 200 || (networkResponse.type === 'opaque' && isQuranDomain))) {
                     if (isQuranDomain) {
                         const qCacheName = getQuranCacheName(requestUrl);
                         if (qCacheName) {
-                            const qCache = await caches.open(qCacheName);
-                            await qCache.put(event.request, networkResponse.clone());
+                            return caches.open(qCacheName)
+                                .then(qCache => qCache.put(event.request, networkResponse.clone()))
+                                .then(() => networkResponse);
                         }
                     } else if (networkResponse.type === 'basic' && networkResponse.status === 200) {
                         updateCache(STATIC_CACHE_NAME, event.request, networkResponse, true);
                     }
                 }
                 return networkResponse;
-            } catch (fetchError) {
-                // Network failed — try offline fallbacks
-                if (cached) return cached; // Return stale cache if available
+            }).catch(fetchError => {
+                if (cached) return cached;
 
-                // Special retry for images if they failed and were not in cache
                 if (event.request.destination === 'image') {
                     console.log('Image fetch failed, retrying once for:', requestUrl);
-                    try {
-                        const retryResponse = await fetch(event.request);
+                    return fetch(event.request).then(retryResponse => {
                         if (retryResponse && retryResponse.status === 200) {
                             updateCache(STATIC_CACHE_NAME, event.request, retryResponse, true);
                             return retryResponse;
                         }
-                    } catch (e) { /* ignore retry error */ }
+                        throw fetchError;
+                    }).catch(() => { throw fetchError; });
                 }
 
+                let offlineChain = Promise.resolve(null);
                 if (isRecitationChapterRequest && !requestUrl.includes('&full=1')) {
-                    const fullMarkerCached = await caches.match(new Request(`${requestUrl}&full=1`));
-                    if (fullMarkerCached) return fullMarkerCached;
+                    offlineChain = caches.match(new Request(`${requestUrl}&full=1`));
                 }
 
-                // For verse requests with translations: try the text-only cached version
-                if (isVerseRequest && hasTranslations) {
-                    const textOnlyUrl = requestUrl.replace(/&translations=[^&]*/g, '');
-                    const textOnlyCached = await caches.match(new Request(textOnlyUrl));
-                    if (textOnlyCached) return textOnlyCached;
-                }
-
-                // Final fallback
-                if ((event.request.mode === 'navigate' ||
-                    (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) &&
-                    !requestUrl.includes('/assets/')) {
-                    return caches.match('index.html');
-                }
-
-                // For API/JSON requests that failed everything, throw to let the JS handle it
-                throw fetchError;
-            }
-        })()
+                return offlineChain.then(match => {
+                    if (match) return match;
+                    if (isVerseRequest && hasTranslations) {
+                        const textOnlyUrl = requestUrl.replace(/&translations=[^&]*/g, '');
+                        return caches.match(new Request(textOnlyUrl));
+                    }
+                    return null;
+                }).then(match => {
+                    if (match) return match;
+                    if ((event.request.mode === 'navigate' ||
+                        (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) &&
+                        !requestUrl.includes('/assets/')) {
+                        return caches.match('index.html');
+                    }
+                    throw fetchError;
+                });
+            });
+        })
     );
 });
 

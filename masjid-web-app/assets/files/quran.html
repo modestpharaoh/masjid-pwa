@@ -2722,6 +2722,12 @@
             outline: 2px solid var(--primary-gold) !important;
             outline-offset: -2px !important;
         }
+
+        /* Hide controls unsupported by LG WebOS / Smart TV browsers (e.g. playbackRate) */
+        .is-webos .webos-hide,
+        .is-smart-tv .webos-hide {
+            display: none !important;
+        }
     </style>
 </head>
 
@@ -3061,7 +3067,7 @@
                     <span style="font-weight: 700; color: var(--primary-green);"
                         id="range-verse-repeat-display">1x</span>
                 </div>
-                <div style="font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
+                <div id="range-speed-row" class="webos-hide" style="font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center;">
                     <span id="range-spd-lbl">Playback Speed:</span>
                     <span style="font-weight: 700; color: var(--primary-green);" id="range-speed-display">1x</span>
                 </div>
